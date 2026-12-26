@@ -2,11 +2,13 @@ name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
   workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -87,13 +89,13 @@ jobs:
             echo "HAS_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Android APK (arm64-v8a + armeabi-v7a)
+      - name: Build Android APK (arm64-v8a)
         working-directory: android
         env:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
 
       - name: Align, verify signature, and prepare APK artifact
         env:
