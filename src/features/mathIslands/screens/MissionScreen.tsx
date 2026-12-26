@@ -10,6 +10,7 @@ import {
   returnToVillage,
   validateMissionId,
 } from '@core/navigation/navigationHelpers';
+import { settleMissionCompletion } from '@core/profiles/profileSlice';
 import { AppText, BigButton } from '@core/components/ui';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing } from '@core/theme';
@@ -387,6 +388,27 @@ export default function MissionScreen() {
     }
 
     dispatch(completeMission({ missionId, reward, mode }));
+    dispatch(
+      settleMissionCompletion({
+        profileId: settings.activeProfileId ?? 'younger',
+        adventureId: 'math-islands',
+        missionId,
+        attempt: {
+          attemptKey: `${settings.activeProfileId ?? 'younger'}/math-islands/${missionId}/${now}`,
+          adventureId: 'math-islands',
+          missionId,
+          puzzleId: puzzle.id,
+          skillId: mission.skill,
+          visitId: miState.activeVisitId,
+          band: 2,
+          independent: wrongAttempts === 0 && assistance === 'none',
+          assistance,
+          activeSeconds: 45,
+          completedAt: now,
+        },
+        timestamp: now,
+      }),
+    );
     dispatch(setCheckpoint(null));
     void mathIslandsRepository.commitCompletion({
       snapshot: selectSnapshotFromState(miState),
@@ -454,7 +476,29 @@ export default function MissionScreen() {
       color: chosenRoof,
       unlockedAt: new Date().toISOString(),
     };
+    const completedAt = new Date().toISOString();
     dispatch(completeMission({ missionId, reward, roofColor: chosenRoof, mode }));
+    dispatch(
+      settleMissionCompletion({
+        profileId: settings.activeProfileId ?? 'younger',
+        adventureId: 'math-islands',
+        missionId,
+        attempt: {
+          attemptKey: `${settings.activeProfileId ?? 'younger'}/math-islands/${missionId}/${completedAt}`,
+          adventureId: 'math-islands',
+          missionId,
+          puzzleId: puzzle.id,
+          skillId: mission.skill,
+          visitId: miState.activeVisitId,
+          band: 2,
+          independent: wrongAttempts === 0 && assistance === 'none',
+          assistance,
+          activeSeconds: 45,
+          completedAt,
+        },
+        timestamp: completedAt,
+      }),
+    );
     dispatch(setCheckpoint(null));
     void mathIslandsRepository.saveSnapshot({
       ...selectSnapshotFromState(miState),

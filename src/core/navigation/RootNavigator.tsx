@@ -99,6 +99,18 @@ const LazyParentAreaScreen = createSafeLazyScreen(
   () => import('../screens/ParentAreaScreen'),
   'Parent Area',
 );
+const LazyDreamHouseScreen = createSafeLazyScreen(
+  () => import('../screens/DreamHouseScreen'),
+  'Dream House',
+);
+const LazyGarageScreen = createSafeLazyScreen(
+  () => import('../screens/GarageScreen'),
+  'Garage',
+);
+const LazyAdventureHubScreen = createSafeLazyScreen(
+  () => import('../../features/adventures/screens/AdventureHubScreen'),
+  'Adventure',
+);
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -111,6 +123,19 @@ const linking: LinkingOptions<RootStackParamList> = {
       SocialScience: 'town-trails',
       Settings: 'settings',
       ParentArea: 'parent',
+      DreamHouse: 'dream-house',
+      Garage: 'garage',
+      MegaBuilders: 'mega-builders',
+      PirateTreasure: 'pirate-treasure',
+      CholaKingdom: 'chola-kingdom',
+      RobotFactory: 'robot-factory',
+      SecretAgents: 'secret-agents',
+      GalaxyExplorers: 'galaxy-explorers',
+      HappyFarm: 'happy-farm',
+      MiniTycoon: 'mini-tycoon',
+      MagicStudio: 'magic-studio',
+      TurboRacers: 'turbo-racers',
+      ExpansionMissions: 'expansion/:adventureId',
       MathIslands: {
         path: 'island-builders',
         alias: ['math-islands'],
@@ -227,6 +252,38 @@ export default function RootNavigator() {
           component={LazyMathIslandsNavigator}
           options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
+        <Stack.Screen
+          name="DreamHouse"
+          component={LazyDreamHouseScreen}
+          options={{ title: 'Dream House' }}
+        />
+        <Stack.Screen
+          name="Garage"
+          component={LazyGarageScreen}
+          options={{ title: 'Garage' }}
+        />
+        {(
+          [
+            'MegaBuilders',
+            'PirateTreasure',
+            'CholaKingdom',
+            'RobotFactory',
+            'SecretAgents',
+            'GalaxyExplorers',
+            'HappyFarm',
+            'MiniTycoon',
+            'MagicStudio',
+            'TurboRacers',
+            'ExpansionMissions',
+          ] as const
+        ).map((routeName) => (
+          <Stack.Screen
+            key={routeName}
+            name={routeName}
+            component={LazyAdventureHubScreen}
+            options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
+          />
+        ))}
       </Stack.Navigator>
     </NavigationContainer>
   );

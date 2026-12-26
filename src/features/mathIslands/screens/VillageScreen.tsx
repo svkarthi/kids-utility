@@ -6,9 +6,11 @@ import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, View } from 'rea
 
 import { AppText, BigButton } from '@core/components/ui';
 import { returnToHome } from '@core/navigation/navigationHelpers';
+import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setSoundEnabled } from '@core/store/settingsSlice';
 import { radius, spacing, useTheme } from '@core/theme';
+import { EXPANSION_MISSIONS } from '@features/adventures/content/expansionMissions';
 
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
 import { TouchControlsOverlay } from '../components/TouchControlsOverlay';
@@ -33,6 +35,14 @@ export default function VillageScreen() {
 
   const miState = useAppSelector((s) => s.mathIslands);
   const settings = useAppSelector((s) => s.settings);
+  const activeProfileId = settings.activeProfileId ?? 'younger';
+  const ibExpansionDone = useAppSelector(
+    (s) => s.profiles.profiles[activeProfileId].adventures['math-islands']?.completedMissions ?? [],
+  );
+  const ibExpansionMissions = useMemo(
+    () => EXPANSION_MISSIONS.filter((m) => m.adventureId === 'math-islands'),
+    [],
+  );
 
   const inputRef = useRef(createWorldInputState());
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
@@ -335,6 +345,50 @@ export default function VillageScreen() {
                   </View>
                 </View>
               ))}
+
+              <View style={[styles.islandGroup, { backgroundColor: colors.surface }]}>
+                <View style={styles.islandHeader}>
+                  <AppText size={16} bold color="#0EA5E9">
+                    ✨ Bonus Chapter (+5)
+                  </AppText>
+                </View>
+                <View style={styles.missionRow}>
+                  {ibExpansionMissions.map((em) => {
+                    const done = ibExpansionDone.includes(em.missionId);
+                    return (
+                      <Pressable
+                        key={em.missionId}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setMapOpen(false);
+                          const parentNav =
+                            navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+                          parentNav?.navigate('ExpansionMissions', {
+                            adventureId: 'math-islands',
+                            missionId: em.missionId,
+                          });
+                        }}
+                        style={[
+                          styles.missionBtn,
+                          {
+                            backgroundColor: done ? '#DCFCE7' : '#FFFFFF',
+                            borderColor: done ? '#16A34A' : '#0EA5E9',
+                          },
+                        ]}
+                      >
+                        <MaterialCommunityIcons
+                          name={done ? 'check-circle' : 'star-four-points'}
+                          size={18}
+                          color={done ? '#15803D' : '#0EA5E9'}
+                        />
+                        <AppText size={12} bold color="#0F172A" numberOfLines={1}>
+                          {em.title}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
 
               <BigButton
                 label={

@@ -15,7 +15,16 @@ import {
 import { selectParentSummary } from '@features/mathIslands/store/selectors';
 
 import { AppText, BigButton, Card, Chip, useBottomInset } from '../components/ui';
+import { computeWeeklySummary } from '../learning/adaptiveEngine';
+import { clearDiagnosticLog, getDiagnosticLog } from '../monitoring/logger';
 import type { RootStackParamList } from '../navigation/types';
+import {
+  assignLegacyMigration,
+  computeCoinBalance,
+  setProfileLanguage,
+  setProfileLimits,
+  setProfilePracticeBand,
+} from '../profiles/profileSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   PLAYER_PROFILES,
@@ -33,11 +42,20 @@ export default function ParentAreaScreen() {
 
   const summary = useAppSelector(selectParentSummary);
   const settings = useAppSelector((s) => s.settings);
+  const profilesState = useAppSelector((s) => s.profiles);
   const soundEnabled = settings.soundEnabled;
   const profilePhotos = settings.profilePhotoUris ?? { younger: null, elder: null };
   const miState = useAppSelector((s) => s.mathIslands);
   const storageEngine = miState.storageEngine;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [selectedProfileId, setSelectedProfileId] = useState<PlayerProfileId>(
+    settings.activeProfileId ?? 'younger',
+  );
+  const [diagCount, setDiagCount] = useState(() => getDiagnosticLog().length);
+
+  const activeParentProfile = profilesState.profiles[selectedProfileId];
+  const weekly = computeWeeklySummary(activeParentProfile);
+  const profileCoins = computeCoinBalance(activeParentProfile.ledger);
 
   const handlePickProfilePhoto = async (profileId: PlayerProfileId) => {
     try {
@@ -97,6 +115,186 @@ export default function ParentAreaScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
     >
+      {/* Advanced Parent Dashboard: Explorer selector, 7-day summary, Language & Play Limits */}
+      <Card style={styles.section}>
+        <AppText size={20} bold>
+          Parent Dashboard (Last 7 Days)
+        </AppText>
+        <View style={styles.chips}>
+          {PLAYER_PROFILES.map((p) => (
+            <Chip
+              key={p.id}
+              label={p.label}
+              active={selectedProfileId === p.id}
+              onPress={() => setSelectedProfileId(p.id)}
+            />
+          ))}
+        </View>
+        <View style={styles.statsRow}>
+          <View style={[styles.statBox, { backgroundColor: colors.surface }]}>
+            <AppText size={22} bold color={colors.primary}>
+              {weekly.totalMinutes}m
+            </AppText>
+            <AppText size={11} semibold color={colors.text}>
+              Active time
+            </AppText>
+          </View>
+          <View style={[styles.statBox, { backgroundColor: colors.successBg }]}>
+            <AppText size={22} bold color={colors.success}>
+              {weekly.independentPercent !== null ? `${weekly.independentPercent}%` : '—'}
+            </AppText>
+            <AppText size={11} semibold color={colors.success}>
+              {weekly.independentPercent !== null
+                ? `Independent (${weekly.sampleSize})`
+                : 'Still learning about this'}
+            </AppText>
+          </View>
+          <View style={[styles.statBox, { backgroundColor: colors.warningBg }]}>
+            <AppText size={22} bold color={colors.warning}>
+              🪙 {profileCoins}
+            </AppText>
+            <AppText size={11} semibold color={colors.warning}>
+              Coins
+            </AppText>
+          </View>
+        </View>
+
+        <AppText size={14} bold>
+          Instruction Language
+        </AppText>
+        <View style={styles.chips}>
+          <Chip
+            label="English"
+            active={activeParentProfile.language === 'en'}
+            onPress={() =>
+              dispatch(setProfileLanguage({ profileId: selectedProfileId, language: 'en' }))
+            }
+          />
+          <Chip
+            label="தமிழ் (Tamil)"
+            active={activeParentProfile.language === 'ta'}
+            onPress={() =>
+              dispatch(setProfileLanguage({ profileId: selectedProfileId, language: 'ta' }))
+            }
+          />
+        </View>
+
+        <AppText size={14} bold>
+          Practice Band
+        </AppText>
+        <View style={styles.chips}>
+          {(['auto', 1, 2, 3] as const).map((band) => (
+            <Chip
+              key={String(band)}
+              label={band === 'auto' ? 'Auto' : `Band ${band}`}
+              active={activeParentProfile.practiceBand === band}
+              onPress={() =>
+                dispatch(setProfilePracticeBand({ profileId: selectedProfileId, band }))
+              }
+            />
+          ))}
+        </View>
+
+        <AppText size={14} bold>
+          Optional Session Limit (Minutes)
+        </AppText>
+        <View style={styles.chips}>
+          {[0, 10, 15, 20].map((mins) => (
+            <Chip
+              key={mins}
+              label={mins === 0 ? 'Off' : `${mins} min`}
+              active={activeParentProfile.sessionLimitMinutes === mins}
+              onPress={() =>
+                dispatch(
+                  setProfileLimits({
+                    profileId: selectedProfileId,
+                    sessionLimitMinutes: mins,
+                    dailyLimitMinutes: activeParentProfile.dailyLimitMinutes,
+                  }),
+                )
+              }
+            />
+          ))}
+        </View>
+
+        <AppText size={14} bold>
+          Optional Daily Limit (Minutes)
+        </AppText>
+        <View style={styles.chips}>
+          {[0, 20, 30, 45].map((mins) => (
+            <Chip
+              key={`daily-${mins}`}
+              label={mins === 0 ? 'Off' : `${mins} min`}
+              active={activeParentProfile.dailyLimitMinutes === mins}
+              onPress={() =>
+                dispatch(
+                  setProfileLimits({
+                    profileId: selectedProfileId,
+                    sessionLimitMinutes: activeParentProfile.sessionLimitMinutes,
+                    dailyLimitMinutes: mins,
+                  }),
+                )
+              }
+            />
+          ))}
+        </View>
+
+        {miState.completedMissions.length > 0 &&
+        profilesState.migration.legacyAssignedTo === null ? (
+          <View
+            style={{
+              padding: spacing.md,
+              borderRadius: radius.md,
+              backgroundColor: colors.surface,
+              gap: spacing.sm,
+            }}
+          >
+            <AppText size={14} bold>
+              Assign Earlier Progress ({miState.completedMissions.length} missions)
+            </AppText>
+            <AppText size={12} color={colors.muted}>
+              Choose which child keeps the Island Builders missions saved before v0.7.0.
+            </AppText>
+            <View style={styles.chips}>
+              {PLAYER_PROFILES.map((p) => (
+                <Chip
+                  key={`mig-${p.id}`}
+                  label={`Assign to ${p.label}`}
+                  active={false}
+                  onPress={() =>
+                    dispatch(
+                      assignLegacyMigration({
+                        targetProfileId: p.id,
+                        legacyCompletedMissions: [
+                          {
+                            adventureId: 'math-islands',
+                            missionIds: miState.completedMissions,
+                          },
+                        ],
+                        sourceDigest: `v05:${miState.completedMissions.join(',')}`,
+                      }),
+                    )
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <AppText size={12} color={colors.muted}>
+          Local diagnostics buffer: {diagCount} sanitized events (no personal data).
+        </AppText>
+        {diagCount > 0 ? (
+          <BigButton
+            label="Clear Diagnostics"
+            variant="secondary"
+            onPress={() => {
+              void clearDiagnosticLog().then(() => setDiagCount(0));
+            }}
+          />
+        ) : null}
+      </Card>
+
       <Card style={styles.section}>
         <AppText size={20} bold>
           Island Builders Progress

@@ -1,8 +1,8 @@
 appId: com.svkarthi.kidsutility
-name: Kids Utility Android Smoke Flow
+name: Kids Utility v0.7.0 Android Smoke Flow
 ---
-# Minimum blocking smoke run (STABILIZATION.md Section 10)
-# Prerequisites: minified APK installed on device/emulator with `maestro` CLI.
+# Installed minified APK smoke run (covers Home, Island Builders, Wild Wonders,
+# Town Trails, Mega Builders Construction Yard, Dream House & Garage).
 # Run: maestro test .maestro/smoke-android.yaml
 
 - launchApp:
@@ -10,7 +10,27 @@ name: Kids Utility Android Smoke Flow
 - assertVisible:
     id: home-ready
 
-# Open Island Builders & verify real first frame renders
+# 1. Mega Builders (free Backhoe Construction Yard: scoop + load truck + camera toggle)
+- tapOn:
+    id: plugin-tile-mega-builders
+- extendedWaitUntil:
+    visible:
+      id: mi-world-ready
+    timeout: 15000
+- tapOn:
+    id: yard-mode-front-shovel
+- tapOn:
+    id: yard-scoop-btn
+- tapOn:
+    id: yard-dump-truck-btn
+- tapOn:
+    id: yard-camera-toggle
+- tapOn:
+    id: mi-home-button
+- assertVisible:
+    id: home-ready
+
+# 2. Island Builders
 - tapOn:
     id: plugin-tile-math-islands
 - optional:
@@ -25,7 +45,7 @@ name: Kids Utility Android Smoke Flow
 - assertVisible:
     id: home-ready
 
-# Open Wild Wonders & verify real first frame renders
+# 3. Wild Wonders
 - tapOn:
     id: plugin-tile-Science
 - extendedWaitUntil:
@@ -37,7 +57,7 @@ name: Kids Utility Android Smoke Flow
 - assertVisible:
     id: home-ready
 
-# Open Town Trails & verify real first frame renders
+# 4. Town Trails
 - tapOn:
     id: plugin-tile-SocialScience
 - extendedWaitUntil:
@@ -46,5 +66,17 @@ name: Kids Utility Android Smoke Flow
     timeout: 15000
 - tapOn:
     id: mi-home-button
+- assertVisible:
+    id: home-ready
+
+# 5. Dream House & Garage
+- tapOn:
+    id: home-dream-house-btn
+- back
+- assertVisible:
+    id: home-ready
+- tapOn:
+    id: home-garage-btn
+- back
 - assertVisible:
     id: home-ready

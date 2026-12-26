@@ -2,7 +2,14 @@ import type { IconName } from '@core/components/ui';
 import type { RootStackParamList } from '@core/navigation/types';
 import type { RootState } from '@core/store';
 
-export type PluginRootRoute = Exclude<keyof RootStackParamList, 'Home' | 'Settings' | 'ParentArea'>;
+/**
+ * Excludes utility/host screens (`Home`, `Settings`, `ParentArea`, `DreamHouse`, `Garage`)
+ * per ADVENTURES_ROADMAP.md Section 3.2.
+ */
+export type PluginRootRoute = Exclude<
+  keyof RootStackParamList,
+  'Home' | 'Settings' | 'ParentArea' | 'DreamHouse' | 'Garage'
+>;
 
 export type PluginRouteTarget = {
   [K in PluginRootRoute]: { route: K; params?: RootStackParamList[K] };

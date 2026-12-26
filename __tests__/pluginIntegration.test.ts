@@ -1,6 +1,7 @@
 import { course as wild } from '@features/science/plugin';
 import { course as town } from '@features/socialScience/plugin';
 import discovery, { initialBooks, startMission, matchCard, resetBook } from '@features/discovery/model';
+import { initialProfilesState } from '@core/profiles/profileSlice';
 import type { RootState } from '@core/store';
 import { mathIslandsPlugin } from '@features/mathIslands/plugin';
 import reducer, { completeMission } from '@features/mathIslands/store/mathIslandsSlice';
@@ -24,6 +25,7 @@ function buildState(completedMissions: RootState['mathIslands']['completedMissio
       activeProfileId: 'younger',
       profilePhotoUris: { younger: null, elder: null },
     },
+    profiles: initialProfilesState,
     discovery: initialBooks,
     mathIslands: mi,
   };
@@ -64,10 +66,24 @@ describe('Kids Utility plugin integration', () => {
 });
 
 describe('Adventure launcher', () => {
-  test('three distinct destinations use play names', () => {
+  test('all 13 distinct destinations use play names with zero subject jargon', () => {
     const state = buildState();
-    expect(SUB_APPS.map(p => p.title)).toEqual(['Island Builders','Wild Wonders','Town Trails']);
-    expect(new Set(SUB_APPS.map(p => p.route)).size).toBe(3);
+    expect(SUB_APPS.map(p => p.title)).toEqual([
+      'Island Builders',
+      'Wild Wonders',
+      'Town Trails',
+      'Mega Builders',
+      "Pirate's Treasure",
+      'Chola Kingdom',
+      'Robot Factory',
+      'Secret Agents',
+      'Galaxy Explorers',
+      'Happy Farm',
+      'Mini Tycoon',
+      'Magic Studio',
+      'Turbo Racers',
+    ]);
+    expect(new Set(SUB_APPS.map(p => p.route)).size).toBe(13);
     const labels = SUB_APPS.flatMap(p => [
       p.title, p.shortTitle, p.description, p.getSummaryBadge?.(state),
       ...collectQuickActions([p], state).map(q => q.label),

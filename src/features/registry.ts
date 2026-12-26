@@ -6,16 +6,24 @@ import type {
 } from '@core/plugins/types';
 import type { RootState } from '@core/store';
 
+import { NEW_ADVENTURES } from './adventures/content/newAdventuresCatalogue';
+import { makeAdventurePlugin } from './adventures/makeAdventurePlugin';
+import { mathIslandsPlugin } from './mathIslands/plugin';
 import { sciencePlugin } from './science/plugin';
 import { socialSciencePlugin } from './socialScience/plugin';
-import { mathIslandsPlugin } from './mathIslands/plugin';
+
+const newAdventurePlugins: SubAppPlugin[] = NEW_ADVENTURES.map(makeAdventurePlugin);
 
 /**
- * All sub-apps registered in Kids Utility.
- * Adding a plugin here lights up Home tiles, quick actions, recent earned
- * landmarks, and universal search without editing HomeScreen.
+ * All 13 independent adventure sub-apps registered in Kids Utility v0.7.0.
+ * Preserves existing `math-islands`, `Science`, and `SocialScience` plugin IDs.
  */
-export const SUB_APPS: SubAppPlugin[] = [mathIslandsPlugin, sciencePlugin, socialSciencePlugin];
+export const SUB_APPS: SubAppPlugin[] = [
+  mathIslandsPlugin,
+  sciencePlugin,
+  socialSciencePlugin,
+  ...newAdventurePlugins,
+];
 
 export function collectQuickActions(
   registry: SubAppPlugin[] = SUB_APPS,

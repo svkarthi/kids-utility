@@ -12,7 +12,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/features/mathIslands/world/**/*.{ts,tsx}'],
+    files: ['src/features/**/world/**/*.{ts,tsx}'],
     rules: {
       'react/no-unknown-property': 'off',
       'react-hooks/immutability': 'off',

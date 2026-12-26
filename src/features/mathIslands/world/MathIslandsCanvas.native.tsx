@@ -177,15 +177,6 @@ export function MathIslandsCanvas({
             onCreated={({ gl }) => {
               const attemptGen = genRef.current;
               try {
-                const ratio =
-                  lifecycle.activePreset === 'low'
-                    ? 0.75
-                    : lifecycle.activePreset === 'high'
-                      ? 1.5
-                      : 1;
-                if (typeof gl.setPixelRatio === 'function') {
-                  gl.setPixelRatio(ratio);
-                }
                 const dom = gl.domElement as unknown as {
                   addEventListener?: (name: string, fn: () => void) => void;
                 };

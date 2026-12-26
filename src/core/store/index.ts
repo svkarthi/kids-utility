@@ -18,6 +18,7 @@ import mathIslands, {
   hydrateMathIslands,
 } from '../../features/mathIslands/store/mathIslandsSlice';
 import { captureLocalError, recordDiagnostic } from '../monitoring/logger';
+import profiles from '../profiles/profileSlice';
 import settings from './settingsSlice';
 
 export type HydrationPhase = 'loading' | 'ready' | 'error';
@@ -29,17 +30,19 @@ export function getHydrationPhase(): HydrationPhase {
 
 export const rootReducer = combineReducers({
   settings,
+  profiles,
   discovery,
   mathIslands,
 });
 
-// Persist preferences and small discovery journals. Island Builders uses its own repository.
+// Persist preferences, per-explorer profiles/ledgers/yards, and discovery journals.
+// Island Builders uses its own SQLite / web repository.
 const persistedReducer = persistReducer<RootState>(
   {
     key: 'kids-utility-settings',
-    version: 1,
+    version: 2,
     storage: AsyncStorage,
-    whitelist: ['settings', 'discovery'],
+    whitelist: ['settings', 'profiles', 'discovery'],
   },
   rootReducer,
 );

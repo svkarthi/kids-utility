@@ -18,8 +18,11 @@ import {
   SUB_APPS,
 } from '../../features/registry';
 import { AppText, Card, IconBadge, useBottomInset } from '../components/ui';
+import { t } from '../i18n';
+import { buildHomeSuggestions, isPlayLimitReached } from '../learning/adaptiveEngine';
 import type { RootStackParamList } from '../navigation/types';
 import type { PluginRouteTarget, SubAppPlugin } from '../plugins/types';
+import { computeCoinBalance } from '../profiles/profileSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { PLAYER_PROFILES, setActiveProfile } from '../store/settingsSlice';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing, useTheme } from '../theme';
@@ -36,11 +39,32 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
   const bottomInset = useBottomInset();
 
   const settings = useAppSelector((s) => s.settings);
+  const profiles = useAppSelector((s) => s.profiles);
   const mathIslands = useAppSelector((s) => s.mathIslands);
   const discovery = useAppSelector((s) => s.discovery);
-  const rootState = useMemo(() => ({ settings, mathIslands, discovery }), [settings, mathIslands, discovery]);
+  const rootState = useMemo(
+    () => ({ settings, profiles, mathIslands, discovery }),
+    [settings, profiles, mathIslands, discovery],
+  );
   const activeProfileId = settings.activeProfileId ?? 'younger';
+  const activeProfile = profiles.profiles[activeProfileId];
+  const locale = activeProfile?.language ?? 'en';
+  const coinBalance = activeProfile ? computeCoinBalance(activeProfile.ledger) : 0;
+  const todayDateKey = new Date().toISOString().slice(0, 10);
+  const playLimitReached = activeProfile
+    ? isPlayLimitReached(activeProfile, 0, todayDateKey).limited
+    : false;
   const profilePhotos = settings.profilePhotoUris ?? { younger: null, elder: null };
+  const suggestions = useMemo(
+    () =>
+      activeProfile
+        ? buildHomeSuggestions(
+            activeProfile,
+            plugins.map((p) => p.id),
+          )
+        : [],
+    [activeProfile, plugins],
+  );
 
   const [query, setQuery] = useState('');
 
@@ -115,20 +139,46 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
       {/* Welcome hero */}
       <Card variant="hero" style={styles.hero}>
         <AppText size={24} bold color={colors.heroText}>
-          Welcome, Explorer!
+          {t('home.welcome', locale)} · 🪙 {coinBalance}
         </AppText>
         <AppText size={15} color={colors.heroMuted} style={{ marginTop: 4 }}>
-          Pick a world to play, build, and discover offline.
+          {t('home.subtitle', locale)}
         </AppText>
+
+        {/* Dream House & Garage shortcuts */}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          <Pressable
+            accessibilityRole="button"
+            testID="home-dream-house-btn"
+            onPress={() => navigation.navigate('DreamHouse')}
+            style={[styles.quickCard, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}
+          >
+            <MaterialCommunityIcons name="home-heart" size={20} color="#92400E" />
+            <AppText size={14} bold color="#78350F">
+              {t('home.house', locale)}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            testID="home-garage-btn"
+            onPress={() => navigation.navigate('Garage')}
+            style={[styles.quickCard, { backgroundColor: '#E0F2FE', borderColor: '#0284C7' }]}
+          >
+            <MaterialCommunityIcons name="garage-variant" size={20} color="#0369A1" />
+            <AppText size={14} bold color="#0C4A6E">
+              {t('home.garage', locale)}
+            </AppText>
+          </Pressable>
+        </View>
 
         <View style={[styles.searchBox, { backgroundColor: colors.card }]}>
           <MaterialCommunityIcons name="magnify" size={22} color={colors.muted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search adventures…"
+            placeholder={t('home.searchPlaceholder', locale)}
             placeholderTextColor={colors.muted}
-            accessibilityLabel="Search adventures"
+            accessibilityLabel={t('home.searchPlaceholder', locale)}
             style={[styles.searchInput, { color: colors.text }]}
           />
           {query ? (
@@ -138,6 +188,59 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
           ) : null}
         </View>
       </Card>
+
+      {/* Gentle rest banner if parent-configured daily play limit is reached */}
+      {playLimitReached ? (
+        <Card style={{ backgroundColor: colors.warningBg, gap: 8 }}>
+          <AppText size={18} bold color={colors.warning}>
+            {t('common.restTitle', locale)}
+          </AppText>
+          <AppText size={14} color={colors.text}>
+            {t('common.restBody', locale)}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('ParentArea')}
+            style={[styles.quickCard, { backgroundColor: colors.card, borderColor: colors.warning }]}
+          >
+            <MaterialCommunityIcons name="shield-account" size={20} color={colors.warning} />
+            <AppText size={14} bold>
+              Parent Area
+            </AppText>
+          </Pressable>
+        </Card>
+      ) : null}
+
+      {/* Personalized 3 suggestions */}
+      {!query.trim() && suggestions.length > 0 ? (
+        <View style={styles.section}>
+          <AppText size={16} bold>
+            {t('home.suggested', locale)}
+          </AppText>
+          <View style={styles.quickRow}>
+            {suggestions.map((sug) => {
+              const plug = plugins.find((p) => p.id === sug.adventureId);
+              if (!plug || !plug.route) return null;
+              return (
+                <Pressable
+                  key={`${sug.kind}-${sug.adventureId}`}
+                  accessibilityRole="button"
+                  onPress={() => navigateToTarget({ route: plug.route! })}
+                  style={[
+                    styles.quickCard,
+                    { backgroundColor: colors.card, borderColor: plug.tint },
+                  ]}
+                >
+                  <MaterialCommunityIcons name={plug.icon} size={20} color={plug.tint} />
+                  <AppText size={14} bold>
+                    {plug.title}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       {/* Search results */}
       {query.trim() ? (
@@ -241,7 +344,7 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
                     disabled={!plugin.route}
                     onPress={() => {
                       if (plugin.route) {
-                        navigation.navigate(plugin.route);
+                        navigateToTarget({ route: plugin.route });
                       }
                     }}
                     style={({ pressed }) => [

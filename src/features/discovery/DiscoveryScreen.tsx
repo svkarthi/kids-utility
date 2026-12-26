@@ -7,9 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, BigButton } from '@core/components/ui';
 import { returnToHome } from '@core/navigation/navigationHelpers';
 import type { RootStackParamList } from '@core/navigation/types';
+import { settleMissionCompletion } from '@core/profiles/profileSlice';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setSoundEnabled } from '@core/store/settingsSlice';
 import { useTheme } from '@core/theme';
+import { EXPANSION_MISSIONS } from '../adventures/content/expansionMissions';
 import { speakPrompt, stopSpeech } from '../mathIslands/audio/narration';
 import { TouchControlsOverlay } from '../mathIslands/components/TouchControlsOverlay';
 import { shuffleWithRng } from '../mathIslands/engine/seededRandom';
@@ -30,6 +32,15 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
   const dispatch = useAppDispatch();
   const book = useAppSelector(s => s.discovery[subject]);
   const { reducedMotion, soundEnabled, activeProfileId, profilePhotoUris } = useAppSelector(s => s.settings);
+  const profileId = activeProfileId ?? 'younger';
+  const expansionAdvId = subject;
+  const expansionDone = useAppSelector(
+    s => s.profiles.profiles[profileId].adventures[expansionAdvId]?.completedMissions ?? [],
+  );
+  const expansionMissions = useMemo(
+    () => EXPANSION_MISSIONS.filter(m => m.adventureId === expansionAdvId),
+    [expansionAdvId],
+  );
   const avatar = useAppSelector(s => s.mathIslands.avatar);
   const profilePhotoUri = profilePhotoUris?.[activeProfileId ?? 'younger'] ?? null;
   const graphics = useAppSelector(s => s.mathIslands.graphicsPreset);
@@ -89,7 +100,31 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
     }
     setMiss(undefined);
     dispatch(matchCard({subject, id:active.id, card, time:new Date().toISOString()}));
-    if (book.step === 2) setPage('star');
+    if (book.step === 2) {
+      const completedAt = new Date().toISOString();
+      dispatch(
+        settleMissionCompletion({
+          profileId,
+          adventureId: expansionAdvId,
+          missionId: active.id,
+          attempt: {
+            attemptKey: `${profileId}/${expansionAdvId}/${active.id}/${completedAt}`,
+            adventureId: expansionAdvId,
+            missionId: active.id,
+            puzzleId: active.id,
+            skillId: active.id,
+            visitId: completedAt.slice(0, 10),
+            band: 2,
+            independent: miss === undefined,
+            assistance: miss === undefined ? 'none' : 'hint',
+            activeSeconds: 45,
+            completedAt,
+          },
+          timestamp: completedAt,
+        }),
+      );
+      setPage('star');
+    }
   }
 
   const count = Object.keys(book.completed).length;
@@ -122,15 +157,40 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
                 <AppText bold size={20}>{course.title} · ⭐ {count}/{course.missions.length}</AppText>
                 {page !== 'map' && <BigButton label="Map" variant="secondary" onPress={() => setPage('map')} />}
               </View>
-              {page === 'map' && <View style={styles.row}>
-                {course.missions.map(m => (
-                  <Pressable key={m.id} accessibilityRole="button" onPress={() => play(m.id)}
-                    style={[styles.tile,{backgroundColor:colors.card}]}>
-                    <AppText size={28}>{book.completed[m.id] ? '⭐' : m.cards[0].split(' ')[0]}</AppText>
-                    <AppText bold>{m.title}</AppText>
-                  </Pressable>
-                ))}
-              </View>}
+              {page === 'map' && <>
+                <View style={styles.row}>
+                  {course.missions.map(m => (
+                    <Pressable key={m.id} accessibilityRole="button" onPress={() => play(m.id)}
+                      style={[styles.tile,{backgroundColor:colors.card}]}>
+                      <AppText size={28}>{book.completed[m.id] ? '⭐' : m.cards[0].split(' ')[0]}</AppText>
+                      <AppText bold>{m.title}</AppText>
+                    </Pressable>
+                  ))}
+                </View>
+                <AppText bold size={16} style={{marginTop:8}}>Bonus Chapter (+5)</AppText>
+                <View style={styles.row}>
+                  {expansionMissions.map(em => {
+                    const done = expansionDone.includes(em.missionId);
+                    return (
+                      <Pressable
+                        key={em.missionId}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setPage('world');
+                          navigation.navigate('ExpansionMissions', {
+                            adventureId: expansionAdvId,
+                            missionId: em.missionId,
+                          });
+                        }}
+                        style={[styles.tile,{backgroundColor:colors.card, borderColor:done ? '#16A34A' : course.tint}]}
+                      >
+                        <AppText size={24}>{done ? '⭐' : '✨'}</AppText>
+                        <AppText bold>{em.title}</AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>}
               {page === 'play' && active && prompt && <>
                 <AppText semibold>{active.title} · {book.step + 1} / 3</AppText>
                 <AppText size={22} bold style={{textAlign:'center'}}>{prompt}</AppText>
