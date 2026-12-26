@@ -9,10 +9,10 @@ export const mathIslandsPlugin: SubAppPlugin = {
   tint: '#0F766E',
   tintBg: '#CCFBF1',
   darkTintBg: '#134E4A',
-  title: 'Math Islands',
-  shortTitle: 'Math',
+  title: 'Island Builders',
+  shortTitle: 'Builders',
   itemUnit: { one: 'landmark', many: 'landmarks' },
-  description: 'Build floating 3D islands by adding, subtracting, grouping & sharing',
+  description: 'Fix bridges, grow gardens and get the train rolling!',
   route: 'MathIslands',
 
   getCount(state) {
@@ -66,7 +66,7 @@ export const mathIslandsPlugin: SubAppPlugin = {
       {
         id: `landmark-${island.id}`,
         pluginId: 'math-islands',
-        pluginTitle: 'Math Islands',
+        pluginTitle: 'Island Builders',
         title: `${island.landmarkName} repaired`,
         subtitle: `${island.title} · ${island.skillLabel}`,
         icon: 'check-decagram' as const,
@@ -101,7 +101,7 @@ export const mathIslandsPlugin: SubAppPlugin = {
       hits.push({
         id: `mi-island-${island.id}`,
         pluginId: 'math-islands',
-        pluginTitle: 'Math Islands',
+        pluginTitle: 'Island Builders',
         title: island.title,
         subtitle: unlocked
           ? `${island.skillLabel} · Open island`
@@ -137,10 +137,10 @@ export const mathIslandsPlugin: SubAppPlugin = {
       hits.push({
         id: `mi-mission-${mission.id}`,
         pluginId: 'math-islands',
-        pluginTitle: 'Math Islands',
+        pluginTitle: 'Island Builders',
         title: mission.title,
         subtitle: unlocked
-          ? `${island.title} · ${mission.skill}`
+          ? `${island.title} · ${island.skillLabel}`
           : `${island.title} · Locked (try next available mission)`,
         icon: unlocked ? 'star-outline' : 'lock-outline',
         tint: island.tint,

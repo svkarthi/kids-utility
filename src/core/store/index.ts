@@ -11,6 +11,7 @@ import {
   REHYDRATE,
 } from 'redux-persist';
 
+import discovery from '../../features/discovery/model';
 import { mathIslandsRepository } from '../../features/mathIslands/data/repository';
 import { createInitialSnapshot } from '../../features/mathIslands/engine/progression';
 import mathIslands, {
@@ -21,17 +22,17 @@ import settings from './settingsSlice';
 
 export const rootReducer = combineReducers({
   settings,
+  discovery,
   mathIslands,
 });
 
-// Only preferences are stored in Redux Persist.
-// Game progress lives exclusively in the platform storage repository (SQLite / web storage).
+// Persist preferences and small discovery journals. Island Builders uses its own repository.
 const persistedReducer = persistReducer<RootState>(
   {
     key: 'kids-utility-settings',
     version: 1,
     storage: AsyncStorage,
-    whitelist: ['settings'],
+    whitelist: ['settings', 'discovery'],
   },
   rootReducer,
 );

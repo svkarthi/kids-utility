@@ -38,7 +38,7 @@ export default function ParentAreaScreen() {
     >
       <Card style={styles.section}>
         <AppText size={20} bold>
-          Math Islands Progress
+          Island Builders Progress
         </AppText>
         <View style={styles.statsRow}>
           <View style={[styles.statBox, { backgroundColor: colors.successBg }]}>
@@ -164,14 +164,14 @@ export default function ParentAreaScreen() {
 
       <Card style={styles.section}>
         <AppText size={17} bold color={colors.danger}>
-          Reset Math Islands Data
+          Reset Island Builders Data
         </AppText>
         <AppText size={13} color={colors.muted}>
-          Erases only Math Islands progress, checkpoints, rewards, and plot placements. App theme
+          Erases only Island Builders progress, checkpoints, rewards, and plot placements. App theme
           and sound settings stay intact.
         </AppText>
         <BigButton
-          label="Reset Math Islands"
+          label="Reset Island Builders"
           variant="danger"
           icon="trash-can-outline"
           testID="mi-reset-open-btn"
@@ -192,13 +192,13 @@ export default function ParentAreaScreen() {
             </AppText>
             <AppText size={14} color={colors.text} style={{ lineHeight: 20 }}>
               This will permanently erase:
-              {'\n'}• Active Math Islands checkpoint
+              {'\n'}• Active Island Builders checkpoint
               {'\n'}• Completed missions and repaired landmarks
               {'\n'}• Unlocked decorations and free-build plot placements
               {'\n'}• Recent independent and supported puzzle history
             </AppText>
             <BigButton
-              label="Yes, Erase Math Islands Data"
+              label="Yes, Erase Island Builders Data"
               variant="danger"
               testID="mi-reset-confirm-btn"
               onPress={() => void handleConfirmReset()}

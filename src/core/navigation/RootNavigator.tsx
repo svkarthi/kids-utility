@@ -10,6 +10,7 @@ import * as Linking from 'expo-linking';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import DiscoveryScreen from '../../features/discovery/DiscoveryScreen';
 import MathIslandsNavigator from '../../features/mathIslands/navigation/MathIslandsNavigator';
 import HomeScreen from '../screens/HomeScreen';
 import ParentAreaScreen from '../screens/ParentAreaScreen';
@@ -25,10 +26,12 @@ const linking: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       Home: '',
+      Science: 'wild-wonders',
+      SocialScience: 'town-trails',
       Settings: 'settings',
       ParentArea: 'parent',
       MathIslands: {
-        path: 'math-islands',
+        path: 'island-builders', alias: ['math-islands'],
         screens: {
           Village: '',
           Mission: 'mission/:missionId',
@@ -90,6 +93,8 @@ export default function RootNavigator() {
             ),
           })}
         />
+        <Stack.Screen name="Science" component={DiscoveryScreen} options={{ headerShown: false, orientation: 'landscape' }} />
+        <Stack.Screen name="SocialScience" component={DiscoveryScreen} options={{ headerShown: false, orientation: 'landscape' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
         <Stack.Screen
           name="ParentArea"

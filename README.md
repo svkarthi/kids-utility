@@ -1,11 +1,17 @@
 # Kids Utility
 
-Offline-first mobile & tablet utility suite for kids, featuring **Math Islands** as its first fully functional real-time 3D sub-app.
+Kids Utility opens three independent adventures from Home.
+
+- **Island Builders** repairs bridges and builds a village. Its internal MathIslands identifiers preserve existing saves.
+- **Wild Wonders** uses picture clues about living things, materials, weather and motion.
+- **Town Trails** explores neighbourhoods, maps, journeys and the past.
+
+The two newer adventures each offer 12 missions with three clues per mission. Tap Map to choose one or explore the shared 3D village. Each journal stores one active mission and earned stars. Starting a different mission in the same adventure replaces its unfinished clue sequence. Stars persist across replays. Spoken clues depend on an available device voice.
 
 Built on the same architecture and technology stack as `../daily-utility` (read-only reference):
 - **Expo SDK 58** · **React Native 0.88.1** · **React 19.3.0** · **TypeScript ~6.0.3**
 - **Three.js 0.188.0** · **React Three Fiber 9.8.2** · **Expo GL 58**
-- **React Navigation 7** (native stack) · **Redux Toolkit 2** · **Redux Persist** (preferences only)
+- **React Navigation 7** (native stack) · **Redux Toolkit 2** · **Redux Persist** (preferences and discovery journals)
 - **Platform-split persistence**: `expo-sqlite` on Android/iOS, browser storage adapter on web (zero SQLite in web bundles)
 - **Plus Jakarta Sans** theme, offline `expo-speech` narration fallback with mute control, and reduced motion support
 

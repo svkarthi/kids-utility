@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
 import {
@@ -34,7 +34,8 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
 
   const settings = useAppSelector((s) => s.settings);
   const mathIslands = useAppSelector((s) => s.mathIslands);
-  const rootState = useMemo(() => ({ settings, mathIslands }), [settings, mathIslands]);
+  const discovery = useAppSelector((s) => s.discovery);
+  const rootState = useMemo(() => ({ settings, mathIslands, discovery }), [settings, mathIslands, discovery]);
 
   const [query, setQuery] = useState('');
 
@@ -52,7 +53,7 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
   );
 
   const navigateToTarget = (target: PluginRouteTarget) => {
-    navigation.navigate(target.route, target.params);
+    navigation.dispatch(CommonActions.navigate(target.route, target.params));
   };
 
   return (
@@ -74,9 +75,9 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search islands or skills…"
+            placeholder="Search adventures…"
             placeholderTextColor={colors.muted}
-            accessibilityLabel="Search islands or skills"
+            accessibilityLabel="Search adventures"
             style={[styles.searchInput, { color: colors.text }]}
           />
           {query ? (

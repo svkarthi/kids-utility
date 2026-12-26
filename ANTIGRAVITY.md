@@ -1,6 +1,14 @@
 # Kids Utility · Antigravity Helium development brief
 
-Implement Kids Utility with Math Islands as its first working sub-app. Work in the kids-utility project root. This is a development assignment. Deliver runnable code, tests and setup instructions. The complete game design follows the implementation checklist in this file.
+Preserve three independent Home plugins. Treat subject names and Math Islands in the original specification as internal terminology. Use only the adventure names in visible labels, accessibility text, spoken prompts and search results.
+
+| Adventure | Internal route | Activities |
+| --- | --- | --- |
+| Island Builders | MathIslands | Repair bridges, grow gardens and run the train. |
+| Wild Wonders | Science | Discover plants, wildlife, weather and materials. |
+| Town Trails | SocialScience | Explore neighbourhoods, local geography and journeys. |
+
+Keep all three available from first launch. Reuse the village and tablet controls. Keep progress independent and preserve storage identifiers across renames. Each new adventure has its own plugin, mission catalogue, star collection and resume point. The original game design below applies to Island Builders. Work in the kids-utility project root. This is a development assignment. Deliver runnable code, tests and setup instructions. The complete game design follows the implementation checklist in this file.
 
 ## Working agreement
 

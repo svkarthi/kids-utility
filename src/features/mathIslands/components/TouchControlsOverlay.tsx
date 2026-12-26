@@ -24,6 +24,7 @@ type Props = {
   onAction: () => void;
   onHome: () => void;
   onOpenBuild: () => void;
+  menuLabel?: string;
   onToggleSound: () => void;
   onAutoWalkBridge?: () => void;
   bridgeMarkerVisible?: boolean;
@@ -41,6 +42,7 @@ export function TouchControlsOverlay({
   onAction,
   onHome,
   onOpenBuild,
+  menuLabel = 'Build',
   onToggleSound,
   onAutoWalkBridge,
   bridgeMarkerVisible = false,
@@ -186,13 +188,13 @@ export function TouchControlsOverlay({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open free build plot"
+            accessibilityLabel={menuLabel === 'Build' ? 'Open free build plot' : menuLabel}
             onPress={onOpenBuild}
             style={({ pressed }) => [styles.hudPill, pressed && styles.pressed]}
           >
-            <MaterialCommunityIcons name="hammer-wrench" size={20} color="#0F766E" />
+            <MaterialCommunityIcons name={menuLabel === 'Build' ? 'hammer-wrench' : 'map-outline'} size={20} color="#0F766E" />
             <AppText size={14} bold color="#0F172A">
-              Build
+              {menuLabel}
             </AppText>
           </Pressable>
         </View>

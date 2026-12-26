@@ -1,8 +1,11 @@
+import { course as wild } from '@features/science/plugin';
+import { course as town } from '@features/socialScience/plugin';
+import discovery, { initialBooks, startMission, matchCard, resetBook } from '@features/discovery/model';
 import type { RootState } from '@core/store';
 import { mathIslandsPlugin } from '@features/mathIslands/plugin';
 import reducer, { completeMission } from '@features/mathIslands/store/mathIslandsSlice';
 import {
-  collectQuickActions,
+  SUB_APPS, collectQuickActions,
   collectRecentActivity,
   runUniversalSearch,
 } from '@features/registry';
@@ -19,6 +22,7 @@ function buildState(completedMissions: RootState['mathIslands']['completedMissio
       reducedMotion: false,
       locale: 'en',
     },
+    discovery: initialBooks,
     mathIslands: mi,
   };
 }
@@ -54,5 +58,41 @@ describe('Kids Utility plugin integration', () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0].subtitle.toLowerCase()).toContain('locked');
     expect(hits[0].target.route).toBe('MathIslands');
+  });
+});
+
+describe('Adventure launcher', () => {
+  test('three distinct destinations use play names', () => {
+    const state = buildState();
+    expect(SUB_APPS.map(p => p.title)).toEqual(['Island Builders','Wild Wonders','Town Trails']);
+    expect(new Set(SUB_APPS.map(p => p.route)).size).toBe(3);
+    const labels = SUB_APPS.flatMap(p => [
+      p.title, p.shortTitle, p.description, p.getSummaryBadge?.(state),
+      ...collectQuickActions([p], state).map(q => q.label),
+    ]);
+    expect(labels.join(' ')).not.toMatch(/math|science/i);
+    expect(runUniversalSearch(state, 'Coimbatore')[0].target.route).toBe('SocialScience');
+    expect(runUniversalSearch(state, 'caterpillar')[0].target.route).toBe('Science');
+  });
+
+  test.each([wild, town])('$title awards each star once and keeps other checkpoints intact', course => {
+    const subject = course.route;
+    const other = subject === 'Science' ? 'SocialScience' : 'Science';
+    let books = discovery(initialBooks, startMission({subject:other,id:'test'}));
+    expect(new Set(course.missions.map(m => m.id)).size).toBe(12);
+    for (const {id,cards,clues} of course.missions) {
+      expect(new Set(cards).size).toBe(3);
+      expect(new Set(clues).size).toBe(3);
+      for (const time of ['2026-01-01','2026-01-02']) {
+        books = discovery(books,startMission({subject,id}));
+        for (const card of [2,0,0,1,2]) {
+          books = discovery(books,matchCard({subject,id,card,time}));
+        }
+        expect(books[subject].completed[id]).toBe('2026-01-01');
+      }
+    }
+    expect(Object.keys(books[subject].completed)).toHaveLength(12);
+    expect(books[other]).toEqual({active:'test',completed:{},step:0});
+    expect(discovery(books,resetBook(subject))[other]).toEqual(books[other]);
   });
 });

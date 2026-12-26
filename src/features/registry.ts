@@ -6,6 +6,8 @@ import type {
 } from '@core/plugins/types';
 import type { RootState } from '@core/store';
 
+import { sciencePlugin } from './science/plugin';
+import { socialSciencePlugin } from './socialScience/plugin';
 import { mathIslandsPlugin } from './mathIslands/plugin';
 
 /**
@@ -13,7 +15,7 @@ import { mathIslandsPlugin } from './mathIslands/plugin';
  * Adding a plugin here lights up Home tiles, quick actions, recent earned
  * landmarks, and universal search without editing HomeScreen.
  */
-export const SUB_APPS: SubAppPlugin[] = [mathIslandsPlugin];
+export const SUB_APPS: SubAppPlugin[] = [mathIslandsPlugin, sciencePlugin, socialSciencePlugin];
 
 export function collectQuickActions(
   registry: SubAppPlugin[] = SUB_APPS,
