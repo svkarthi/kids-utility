@@ -34,3 +34,12 @@ jobs:
 
       - name: Verify Expo Web production export
         run: npm run build:web
+
+      - name: Verify Android JS bundle excludes three.cjs process.emitWarning
+        run: |
+          npx expo export --platform android --no-minify --no-bytecode --output-dir /tmp/ci-android-js
+          if grep -q "THREE_CJS_DEPRECATED" /tmp/ci-android-js/_expo/static/js/android/*.js; then
+            echo "ERROR: three.cjs (process.emitWarning) leaked into Android bundle!"
+            exit 1
+          fi
+          echo "CLEAN: Android JS bundle is free of THREE_CJS_DEPRECATED"
