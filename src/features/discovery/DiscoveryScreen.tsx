@@ -1,10 +1,11 @@
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, BigButton } from '@core/components/ui';
+import { returnToHome } from '@core/navigation/navigationHelpers';
 import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setSoundEnabled } from '@core/store/settingsSlice';
@@ -43,6 +44,19 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
   const prompt = page === 'play' ? active?.clues[book.step] : undefined;
   const order = useMemo(() => shuffleWithRng(active?.cards.map((_, i) => i) ?? [], Math.random), [active]);
   const paused = page !== 'world' || !focused;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (page !== 'world') {
+        setPage('world');
+        return true;
+      }
+      clearWorldInputs(inputRef.current);
+      stopSpeech();
+      returnToHome(navigation);
+      return true;
+    });
+    return () => sub.remove();
+  }, [navigation, page]);
   const requested = route.params?.mission;
   const opened = useRef<string | undefined>(undefined);
 
@@ -84,11 +98,12 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
       <MathIslandsCanvas paused={paused} inputRef={inputRef} avatar={{ ...avatar, photoUri: profilePhotoUri ?? avatar.photoUri ?? null }}
         chosenRoofColor={subject === 'Science' ? 'sun' : 'berry'} bridgeGaps={bridge}
         repairedLandmarks={[]} festivalUnlocked={false} rewards={[]} plotPlacements={[]}
-        graphicsPreset={graphics} reducedMotion={reducedMotion} onNearbyChange={setNearby} />
+        graphicsPreset={graphics} reducedMotion={reducedMotion} onNearbyChange={setNearby}
+        onExitHome={() => returnToHome(navigation)} />
       <TouchControlsOverlay inputRef={inputRef} disabled={paused} soundEnabled={soundEnabled}
         nearby={nearby && {...nearby, label:local ? 'Discover' : 'Map'}}
         onAction={() => local ? play(local.id) : setPage('map')}
-        onHome={() => navigation.navigate('Home')} menuLabel="Map" onOpenBuild={() => setPage('map')}
+        onHome={() => returnToHome(navigation)} menuLabel="Map" onOpenBuild={() => setPage('map')}
         onToggleSound={() => dispatch(setSoundEnabled(!soundEnabled))} />
       <SafeAreaView pointerEvents="box-none" edges={['bottom']} style={styles.footer}>
         <Pressable accessibilityRole="button" onPress={() => play(next.id)}

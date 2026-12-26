@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, BigButton } from '@core/components/ui';
-import type { RootStackParamList } from '@core/navigation/types';
+import { returnToHome } from '@core/navigation/navigationHelpers';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setSoundEnabled } from '@core/store/settingsSlice';
 import { radius, spacing, useTheme } from '@core/theme';
@@ -45,14 +45,18 @@ export default function VillageScreen() {
   const festivalUnlocked = miState.repairedLandmarks.length >= ISLANDS.length;
   const nextStoryId = getNextStoryMissionId(miState.completedMissions);
 
-  // Android Back returns to the Kids Utility launcher from the village
+  // Android Back dismisses open map modal first, then returns cleanly to root Home
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (mapOpen) {
+          setMapOpen(false);
+          return true;
+        }
         clearWorldInputs(inputRef.current);
-        void mathIslandsRepository.saveSnapshot(selectSnapshotFromState(miState));
-        navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate('Home');
+        void mathIslandsRepository.saveSnapshot(selectSnapshotFromState(miState)).catch(() => {});
+        returnToHome(navigation);
         return true;
       });
       return () => {
@@ -60,7 +64,7 @@ export default function VillageScreen() {
         clearWorldInputs(inputRef.current);
         sub.remove();
       };
-    }, [miState, navigation]),
+    }, [mapOpen, miState, navigation]),
   );
 
   // Handle "Continue building" quick action from Home
@@ -123,8 +127,8 @@ export default function VillageScreen() {
 
   const handleHome = useCallback(() => {
     clearWorldInputs(inputRef.current);
-    void mathIslandsRepository.saveSnapshot(selectSnapshotFromState(miState));
-    navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate('Home');
+    void mathIslandsRepository.saveSnapshot(selectSnapshotFromState(miState)).catch(() => {});
+    returnToHome(navigation);
   }, [miState, navigation]);
 
   const handleAction = useCallback(() => {
@@ -193,6 +197,7 @@ export default function VillageScreen() {
         graphicsPreset={miState.graphicsPreset}
         onNearbyChange={setNearby}
         onRespawn={handleRespawn}
+        onExitHome={handleHome}
         onFrameStats={__DEV__ ? setFrameStats : undefined}
       />
 

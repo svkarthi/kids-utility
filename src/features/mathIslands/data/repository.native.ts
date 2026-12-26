@@ -114,7 +114,8 @@ export const mathIslandsRepository: MathIslandsRepository = {
 
         for (const reward of rewards) {
           await db.runAsync(
-            'INSERT OR IGNORE INTO mi_rewards (reward_id, kind, color, unlocked_at) VALUES (?, ?, ?, ?)',
+            `INSERT INTO mi_rewards (reward_id, kind, color, unlocked_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT(reward_id) DO UPDATE SET color = excluded.color`,
             reward.rewardId,
             reward.kind,
             reward.color ?? null,
@@ -178,7 +179,8 @@ export const mathIslandsRepository: MathIslandsRepository = {
 
         if (reward) {
           await db.runAsync(
-            'INSERT OR IGNORE INTO mi_rewards (reward_id, kind, color, unlocked_at) VALUES (?, ?, ?, ?)',
+            `INSERT INTO mi_rewards (reward_id, kind, color, unlocked_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT(reward_id) DO UPDATE SET color = excluded.color`,
             reward.rewardId,
             reward.kind,
             reward.color ?? null,

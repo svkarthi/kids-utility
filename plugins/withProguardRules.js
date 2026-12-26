@@ -6,8 +6,14 @@ const RULES_MARKER = '# Kids Utility R8/ProGuard keep rules for Expo Modules & G
 
 const PROGUARD_RULES = `
 ${RULES_MARKER}
-# SimpleViewManagerWrapper uses reflection to look up (Context, AppContext) constructors
-# on Expo module views such as expo.modules.gl.GLView.
+# SimpleViewManagerWrapper uses reflection to look up (Context, AppContext) constructors.
+# NOTE: expo.modules.gl.GLView extends android.view.TextureView (NOT ExpoView), so it needs
+# an explicit keep rule in addition to the ExpoView rule below.
+# TODO(stabilization): narrow the broad expo.modules.** rule after device matrix verification.
+-keep class expo.modules.gl.GLView {
+    public <init>(android.content.Context, expo.modules.kotlin.AppContext);
+    *;
+}
 -keep class expo.modules.** { *; }
 -keepclassmembers class expo.modules.** {
     public <init>(...);

@@ -61,6 +61,7 @@ export type MathIslandsSceneProps = {
   onPlayerMovePersist?: (pos: [number, number, number], heading: number) => void;
   onRespawn?: () => void;
   onFrameStats?: (stats: FrameTimingStats) => void;
+  onFirstFrame?: () => void;
 };
 
 const INTERACT_POINTS: {
@@ -315,6 +316,7 @@ export function MathIslandsScene({
   onPlayerMovePersist,
   onRespawn,
   onFrameStats,
+  onFirstFrame,
 }: MathIslandsSceneProps) {
   const { camera, scene } = useThree();
   const avatarGroupRef = useRef<THREE.Group>(null);
@@ -346,6 +348,7 @@ export function MathIslandsScene({
   const persistTimerRef = useRef(0);
   const frameTimesRef = useRef<number[]>([]);
   const clockElapsedRef = useRef(0);
+  const firstFrameFiredRef = useRef(false);
 
   const allGroundSurfaces = useMemo(
     () => [...STATIC_GROUND_SURFACES, ...buildBridgeColliders(bridgeGaps)],
@@ -414,6 +417,10 @@ export function MathIslandsScene({
     avatar.style === 'sprout' ? '#10B981' : avatar.style === 'star' ? '#6366F1' : '#3B82F6';
 
   useFrame((_, rawDelta) => {
+    if (!firstFrameFiredRef.current) {
+      firstFrameFiredRef.current = true;
+      onFirstFrame?.();
+    }
     const dt = Math.min(0.05, rawDelta);
     clockElapsedRef.current += dt;
     const t = clockElapsedRef.current;

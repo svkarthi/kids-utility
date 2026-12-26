@@ -1,0 +1,50 @@
+appId: com.svkarthi.kidsutility
+name: Kids Utility Android Smoke Flow
+---
+# Minimum blocking smoke run (STABILIZATION.md Section 10)
+# Prerequisites: minified APK installed on device/emulator with `maestro` CLI.
+# Run: maestro test .maestro/smoke-android.yaml
+
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: home-ready
+
+# Open Island Builders & verify real first frame renders
+- tapOn:
+    id: plugin-tile-math-islands
+- optional:
+    tapOn:
+      id: mi-avatar-confirm
+- extendedWaitUntil:
+    visible:
+      id: mi-world-ready
+    timeout: 15000
+- tapOn:
+    id: mi-home-button
+- assertVisible:
+    id: home-ready
+
+# Open Wild Wonders & verify real first frame renders
+- tapOn:
+    id: plugin-tile-Science
+- extendedWaitUntil:
+    visible:
+      id: mi-world-ready
+    timeout: 15000
+- tapOn:
+    id: mi-home-button
+- assertVisible:
+    id: home-ready
+
+# Open Town Trails & verify real first frame renders
+- tapOn:
+    id: plugin-tile-SocialScience
+- extendedWaitUntil:
+    visible:
+      id: mi-world-ready
+    timeout: 15000
+- tapOn:
+    id: mi-home-button
+- assertVisible:
+    id: home-ready

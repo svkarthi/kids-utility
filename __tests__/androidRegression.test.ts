@@ -19,11 +19,14 @@ describe('Android & Hermes regression guards', () => {
     expect(resolved.filePath).not.toContain('three.cjs');
   });
 
-  test('index.ts guards process.emitWarning for Hermes and imports gesture-handler first', () => {
+  test('index.ts imports gesture-handler first and loads Hermes polyfills before App', () => {
     const indexSrc = readProjectFile('index.ts');
     const lines = indexSrc.trim().split('\n');
     expect(lines[0]).toContain('react-native-gesture-handler');
-    expect(indexSrc).toContain('emitWarning');
+    expect(lines[1]).toContain('hermesPolyfills');
+
+    const polySrc = readProjectFile('src/core/bootstrap/hermesPolyfills.ts');
+    expect(polySrc).toContain('emitWarning');
   });
 
   test('MathIslandsCanvas.native.tsx disables antialias (avoids msaaSamples: 4 crash on expo-gl)', () => {

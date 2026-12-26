@@ -3,31 +3,32 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  useNavigation,
+  useNavigationContainerRef,
   type LinkingOptions,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Linking from 'expo-linking';
-import { lazy, Suspense, useMemo, type ComponentType } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useMemo,
+  useState,
+  type ComponentType,
+} from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { ParentGateModal } from '../components/ParentGateModal';
 import { ErrorBoundary } from '../monitoring/ErrorBoundary';
 import HomeScreen from '../screens/HomeScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useTheme } from '../theme';
 import { buildHeaderOptions } from './headerStyle';
+import { returnToHome } from './navigationHelpers';
 import type { RootStackParamList } from './types';
 
-// Lazy-load 3D game & native picker screens so Home launches fast and never crashes
-// if a 3D / GL / audio / picker native module has an issue on startup.
-const LazyMathIslandsNavigator = lazy(
-  () => import('../../features/mathIslands/navigation/MathIslandsNavigator'),
-);
-const LazyDiscoveryScreen = lazy(
-  () => import('../../features/discovery/DiscoveryScreen'),
-);
-const LazyParentAreaScreen = lazy(
-  () => import('../screens/ParentAreaScreen'),
-);
+const MAX_LAZY_RETRIES = 2;
 
 function ScreenLoading() {
   const { colors } = useTheme();
@@ -38,21 +39,66 @@ function ScreenLoading() {
   );
 }
 
-function withSafeLazy<P extends object>(LazyComp: ComponentType<P>, title: string) {
-  return function SafeLazyScreen(props: P) {
+/**
+ * Wraps a dynamically imported screen in a retryable ErrorBoundary.
+ * On retry, creates a FRESH `React.lazy(...)` promise so a rejected import is never
+ * permanently cached (fixes STABILIZATION.md A02 lazy-retry requirement).
+ */
+function createSafeLazyScreen<P extends object>(
+  loader: () => Promise<{ default: ComponentType<P> }>,
+  title: string,
+) {
+  return function SafeLazyScreen(props: P & { onFallbackHome?: () => void }) {
+    const { onFallbackHome, ...rest } = props;
+    const nav = useNavigation();
+    const [attempt, setAttempt] = useState(0);
+    const LazyComponent = useMemo(() => {
+      void attempt;
+      return lazy(loader);
+    }, [attempt]);
+
+    const goHome = useCallback(() => {
+      if (onFallbackHome) {
+        onFallbackHome();
+        return;
+      }
+      returnToHome(nav);
+    }, [nav, onFallbackHome]);
+
+    const handleRetry = useCallback(() => {
+      if (attempt < MAX_LAZY_RETRIES) {
+        setAttempt((a) => a + 1);
+      } else {
+        goHome();
+      }
+    }, [attempt, goHome]);
+
     return (
-      <ErrorBoundary fallbackTitle={`Could not open ${title}`}>
+      <ErrorBoundary
+        fallbackTitle={`Could not open ${title}`}
+        onReset={handleRetry}
+        onGoHome={goHome}
+      >
         <Suspense fallback={<ScreenLoading />}>
-          <LazyComp {...props} />
+          <LazyComponent {...(rest as P)} />
         </Suspense>
       </ErrorBoundary>
     );
   };
 }
 
-const SafeMathIslandsNavigator = withSafeLazy(LazyMathIslandsNavigator, 'Island Builders');
-const SafeDiscoveryScreen = withSafeLazy(LazyDiscoveryScreen, 'Adventure');
-const SafeParentAreaScreen = withSafeLazy(LazyParentAreaScreen, 'Parent Area');
+const LazyMathIslandsNavigator = createSafeLazyScreen(
+  () => import('../../features/mathIslands/navigation/MathIslandsNavigator'),
+  'Island Builders',
+);
+const LazyDiscoveryScreen = createSafeLazyScreen(
+  () => import('../../features/discovery/DiscoveryScreen'),
+  'Adventure',
+);
+const LazyParentAreaScreen = createSafeLazyScreen(
+  () => import('../screens/ParentAreaScreen'),
+  'Parent Area',
+);
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -80,6 +126,34 @@ const linking: LinkingOptions<RootStackParamList> = {
 
 export default function RootNavigator() {
   const { colors, isDark } = useTheme();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const [parentGatePassed, setParentGatePassed] = useState(false);
+
+  const handleGoHome = useCallback(() => {
+    setParentGatePassed(false);
+    if (navigationRef.isReady()) {
+      returnToHome(navigationRef);
+    }
+  }, [navigationRef]);
+
+  // Enforce the parent gate even when opened via direct `kidsutility://parent` deep link.
+  const GatedParentAreaScreen = useCallback(
+    () => {
+      if (!parentGatePassed) {
+        return (
+          <View style={[styles.loading, { backgroundColor: colors.bg }]}>
+            <ParentGateModal
+              visible
+              onCancel={handleGoHome}
+              onPass={() => setParentGatePassed(true)}
+            />
+          </View>
+        );
+      }
+      return <LazyParentAreaScreen onFallbackHome={handleGoHome} />;
+    },
+    [colors.bg, handleGoHome, parentGatePassed],
+  );
 
   const navTheme = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -99,7 +173,7 @@ export default function RootNavigator() {
   const screenOptions = useMemo(() => buildHeaderOptions(colors), [colors]);
 
   return (
-    <NavigationContainer theme={navTheme} linking={linking}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
       <Stack.Navigator screenOptions={screenOptions}>
         <Stack.Screen
           name="Home"
@@ -131,23 +205,26 @@ export default function RootNavigator() {
         />
         <Stack.Screen
           name="Science"
-          component={SafeDiscoveryScreen}
+          component={LazyDiscoveryScreen}
           options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
         <Stack.Screen
           name="SocialScience"
-          component={SafeDiscoveryScreen}
+          component={LazyDiscoveryScreen}
           options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
         <Stack.Screen
           name="ParentArea"
-          component={SafeParentAreaScreen}
+          component={GatedParentAreaScreen}
           options={{ title: 'Parent Area' }}
+          listeners={{
+            blur: () => setParentGatePassed(false),
+          }}
         />
         <Stack.Screen
           name="MathIslands"
-          component={SafeMathIslandsNavigator}
+          component={LazyMathIslandsNavigator}
           options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
       </Stack.Navigator>

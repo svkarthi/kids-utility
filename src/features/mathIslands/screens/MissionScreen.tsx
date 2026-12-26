@@ -5,6 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  returnToHome,
+  returnToVillage,
+  validateMissionId,
+} from '@core/navigation/navigationHelpers';
 import { AppText, BigButton } from '@core/components/ui';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing } from '@core/theme';
@@ -74,7 +79,7 @@ export default function MissionScreen() {
   const settings = useAppSelector((s) => s.settings);
   const inputRef = useRef(createWorldInputState());
 
-  const missionId = route.params.missionId;
+  const missionId = validateMissionId(route.params?.missionId) ?? 'bb-1';
   const mode = route.params.mode ?? (missionId === 'festival' ? 'festival' : 'story');
   const mission = MISSION_BY_ID[missionId];
   const isFirstBridgeVisit =
@@ -463,9 +468,9 @@ export default function MissionScreen() {
         : [...miState.rewards, reward],
     });
     if (destination === 'home') {
-      navigation.goBack();
+      returnToHome(navigation);
     } else {
-      navigation.navigate('Village');
+      returnToVillage(navigation);
     }
   };
 
@@ -490,6 +495,7 @@ export default function MissionScreen() {
         reducedMotion={settings.reducedMotion}
         graphicsPreset={miState.graphicsPreset}
         celebrateKey={celebrateKey}
+        onExitHome={() => returnToHome(navigation)}
         puzzleFocus={{
           position: [0, 4.4, -0.5],
           lookAt: [0, 0.4, -6.5],

@@ -17,8 +17,15 @@ import { createInitialSnapshot } from '../../features/mathIslands/engine/progres
 import mathIslands, {
   hydrateMathIslands,
 } from '../../features/mathIslands/store/mathIslandsSlice';
-import { captureLocalError } from '../monitoring/logger';
+import { captureLocalError, recordDiagnostic } from '../monitoring/logger';
 import settings from './settingsSlice';
+
+export type HydrationPhase = 'loading' | 'ready' | 'error';
+let hydrationPhase: HydrationPhase = 'loading';
+
+export function getHydrationPhase(): HydrationPhase {
+  return hydrationPhase;
+}
 
 export const rootReducer = combineReducers({
   settings,
@@ -50,13 +57,22 @@ export const store = configureStore({
 export const persistor = persistStore(store);
 
 export async function bootstrapLocalDatabases(): Promise<void> {
+  hydrationPhase = 'loading';
   try {
     const snapshot = await mathIslandsRepository.loadSnapshot();
     store.dispatch(
       hydrateMathIslands({ snapshot, engine: mathIslandsRepository.engine }),
     );
+    hydrationPhase = 'ready';
+    recordDiagnostic({
+      action: 'storage.bootstrap',
+      storagePhase: 'ready',
+      category: 'info',
+    });
   } catch (err) {
+    hydrationPhase = 'error';
     captureLocalError(err, 'storage.mathIslands.bootstrap');
+    // Keep hydrated=false or safe in-memory defaults without overwriting durable storage.
     store.dispatch(
       hydrateMathIslands({
         snapshot: createInitialSnapshot(),

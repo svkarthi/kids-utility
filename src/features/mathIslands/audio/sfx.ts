@@ -20,6 +20,7 @@ const SFX_SOURCES: Record<SfxId, number> = {
 };
 
 const playerCache = new Map<SfxId, PlayerLike>();
+let sessionGeneration = 0;
 
 function getOrCreatePlayer(id: SfxId): PlayerLike | null {
   try {
@@ -50,22 +51,37 @@ export function playSfx(id: SfxId, soundEnabled: boolean): void {
 
   if (!soundEnabled) return;
 
+  const activeGen = sessionGeneration;
   try {
     const player = getOrCreatePlayer(id);
     if (!player) return;
-    void player.seekTo(0);
-    player.play();
+    const seekResult = player.seekTo(0);
+    if (seekResult && typeof (seekResult as Promise<void>).then === 'function') {
+      void (seekResult as Promise<void>)
+        .then(() => {
+          // Guard against stale async playback after release or mute.
+          if (activeGen === sessionGeneration && playerCache.get(id) === player) {
+            player.play();
+          }
+        })
+        .catch(() => {
+          // Ignore seek failures on restricted audio drivers.
+        });
+    } else {
+      player.play();
+    }
   } catch {
-    // Keep gameplay silent and uninterrupted if audio playback fails
+    // Keep gameplay silent and uninterrupted if audio playback fails.
   }
 }
 
 export function releaseSfx(): void {
+  sessionGeneration += 1;
   for (const player of playerCache.values()) {
     try {
       player.remove();
     } catch {
-      // Ignore cleanup failures
+      // Ignore cleanup failures.
     }
   }
   playerCache.clear();

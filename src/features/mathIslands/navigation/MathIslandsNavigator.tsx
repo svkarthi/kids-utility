@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { useAppDispatch } from '@core/store/hooks';
 
 import { stopSpeech } from '../audio/narration';
+import { releaseSfx } from '../audio/sfx';
 import BuildScreen from '../screens/BuildScreen';
 import MissionScreen from '../screens/MissionScreen';
 import VillageScreen from '../screens/VillageScreen';
@@ -28,6 +29,7 @@ export default function MathIslandsNavigator() {
 
     return () => {
       stopSpeech();
+      releaseSfx();
       dispatch(endVisit());
       if (Platform.OS !== 'web') {
         void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => {

@@ -63,6 +63,7 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
 
   return (
     <ScrollView
+      testID="home-ready"
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
     >
