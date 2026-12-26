@@ -7,10 +7,13 @@ import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, View } from 'rea
 import { AppText, BigButton } from '@core/components/ui';
 import { returnToHome } from '@core/navigation/navigationHelpers';
 import type { RootStackParamList } from '@core/navigation/types';
+import { createDefaultYard, saveConstructionYard } from '@core/profiles/profileSlice';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setSoundEnabled } from '@core/store/settingsSlice';
 import { radius, spacing, useTheme } from '@core/theme';
 import { EXPANSION_MISSIONS } from '@features/adventures/content/expansionMissions';
+import { HOUSE_ROOF_COLORS, HOUSE_TILE_COLORS } from '@features/megaBuilders/engine/yardSimulation';
+import { playSfx } from '../audio/sfx';
 
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
 import { TouchControlsOverlay } from '../components/TouchControlsOverlay';
@@ -43,10 +46,21 @@ export default function VillageScreen() {
     () => EXPANSION_MISSIONS.filter((m) => m.adventureId === 'math-islands'),
     [],
   );
+  const islandHouseYard = useAppSelector(
+    (s) => s.profiles.profiles[activeProfileId].constructionYards['island-builders'],
+  );
+  const cementStage = islandHouseYard?.houseStage ?? 0;
+  const cementTileColor = islandHouseYard?.houseTileColor ?? '#38BDF8';
+  const cementRoofColor = islandHouseYard?.houseRoofColor ?? '#EF4444';
 
   const inputRef = useRef(createWorldInputState());
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [cementModalOpen, setCementModalOpen] = useState(false);
+  const [inHouseMode, setInHouseMode] = useState(false);
+  const [houseActivityToast, setHouseActivityToast] = useState<string | null>(null);
+  const [pickedTileColor, setPickedTileColor] = useState(cementTileColor);
+  const [pickedRoofColor, setPickedRoofColor] = useState(cementRoofColor);
   const [isFocused, setIsFocused] = useState(true);
   const [respawnToast, setRespawnToast] = useState(false);
   const [frameStats, setFrameStats] = useState<FrameTimingStats | null>(null);
@@ -182,13 +196,63 @@ export default function VillageScreen() {
     setTimeout(() => setRespawnToast(false), 1800);
   }, []);
 
+  const handleAdvanceCementHouse = (nextStage: number) => {
+    const base = islandHouseYard ?? createDefaultYard('island-builders');
+    playSfx(nextStage >= 7 ? 'fanfare' : 'snap', settings.soundEnabled);
+    dispatch(
+      saveConstructionYard({
+        profileId: activeProfileId,
+        yard: {
+          ...base,
+          houseStage: nextStage,
+          houseTileColor: pickedTileColor,
+          houseRoofColor: pickedRoofColor,
+          updatedAt: new Date().toISOString(),
+        },
+      }),
+    );
+  };
+
+  const handleWalkInsideHouse = () => {
+    setCementModalOpen(false);
+    setInHouseMode(true);
+    inputRef.current.autoWalkTarget = { x: 3.2, z: 4.8 };
+  };
+
+  const handleHouseActivity = (
+    kind: 'bath' | 'eat' | 'sleep' | 'pet' | 'outside',
+  ) => {
+    if (kind === 'outside') {
+      setInHouseMode(false);
+      setHouseActivityToast('Stepped back outside to the island!');
+      inputRef.current.autoWalkTarget = { x: 3.2, z: 1.8 };
+      setTimeout(() => setHouseActivityToast(null), 2200);
+      return;
+    }
+    playSfx(kind === 'pet' ? 'fanfare' : 'chime', settings.soundEnabled);
+    if (kind === 'bath') {
+      inputRef.current.autoWalkTarget = { x: 4.1, z: 5.5 };
+      setHouseActivityToast('🛁 Splish splash! Taking a warm bath — fresh and clean!');
+    } else if (kind === 'eat') {
+      inputRef.current.autoWalkTarget = { x: 4.1, z: 4.1 };
+      setHouseActivityToast('🍽️ Yum yum! Eating a tasty meal at your dining table!');
+    } else if (kind === 'sleep') {
+      inputRef.current.autoWalkTarget = { x: 2.2, z: 5.5 };
+      setHouseActivityToast('🛏️ Cozy rest on your soft bed — full energy!');
+    } else {
+      inputRef.current.autoWalkTarget = { x: 2.3, z: 4.2 };
+      setHouseActivityToast('🐶 Woof! Playing with your puppy inside your house!');
+    }
+    setTimeout(() => setHouseActivityToast(null), 2600);
+  };
+
   const showBridgeMarker =
     !miState.completedMissions.includes('bb-1') && !nearby;
 
   return (
     <View style={styles.root}>
       <MathIslandsCanvas
-        paused={!isFocused || mapOpen || !miState.hasChosenAvatar}
+        paused={!isFocused || mapOpen || cementModalOpen || !miState.hasChosenAvatar}
         avatar={{
           ...miState.avatar,
           photoUri:
@@ -205,6 +269,11 @@ export default function VillageScreen() {
         inputRef={inputRef}
         reducedMotion={settings.reducedMotion}
         graphicsPreset={miState.graphicsPreset}
+        cementHouse={{
+          stage: cementStage,
+          tileColor: cementTileColor,
+          roofColor: cementRoofColor,
+        }}
         onNearbyChange={setNearby}
         onRespawn={handleRespawn}
         onExitHome={handleHome}
@@ -230,23 +299,76 @@ export default function VillageScreen() {
         }}
       />
 
-      {/* Quick island map button */}
-      {miState.hasChosenAvatar && !mapOpen ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open island missions"
-          testID="mi-map-button"
-          onPress={() => {
-            clearWorldInputs(inputRef.current);
-            setMapOpen(true);
-          }}
-          style={styles.mapPill}
-        >
-          <MaterialCommunityIcons name="map-outline" size={20} color="#0F766E" />
-          <AppText size={13} bold color="#0F172A">
-            {miState.repairedLandmarks.length}/4 Islands
+      {/* Quick island map + Walkable Cement House buttons */}
+      {miState.hasChosenAvatar && !mapOpen && !cementModalOpen ? (
+        <View style={styles.topPillsRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open island missions"
+            testID="mi-map-button"
+            onPress={() => {
+              clearWorldInputs(inputRef.current);
+              setMapOpen(true);
+            }}
+            style={styles.mapPillInline}
+          >
+            <MaterialCommunityIcons name="map-outline" size={20} color="#0F766E" />
+            <AppText size={13} bold color="#0F172A">
+              {miState.repairedLandmarks.length}/4 Islands
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Build or enter cement house"
+            testID="mi-cement-house-button"
+            onPress={() => {
+              clearWorldInputs(inputRef.current);
+              if (cementStage >= 7) {
+                handleWalkInsideHouse();
+              } else {
+                setCementModalOpen(true);
+              }
+            }}
+            style={[styles.mapPillInline, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}
+          >
+            <MaterialCommunityIcons name="home-plus-outline" size={20} color="#B45309" />
+            <AppText size={13} bold color="#78350F">
+              {cementStage >= 7 ? 'Enter My House' : `Build House (${cementStage}/7)`}
+            </AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Inside-House Life Controls (Take Bath, Eat Food, Rest, Play with Pet, Step Outside) */}
+      {miState.hasChosenAvatar && cementStage >= 7 && inHouseMode && !mapOpen && !cementModalOpen ? (
+        <View style={styles.houseLifeBar}>
+          <Pressable style={styles.lifeBtn} onPress={() => handleHouseActivity('bath')}>
+            <AppText size={13} bold color="#0369A1">🛁 Take Bath</AppText>
+          </Pressable>
+          <Pressable style={styles.lifeBtn} onPress={() => handleHouseActivity('eat')}>
+            <AppText size={13} bold color="#B45309">🍽️ Eat Food</AppText>
+          </Pressable>
+          <Pressable style={styles.lifeBtn} onPress={() => handleHouseActivity('sleep')}>
+            <AppText size={13} bold color="#4338CA">🛏️ Sleep</AppText>
+          </Pressable>
+          <Pressable style={styles.lifeBtn} onPress={() => handleHouseActivity('pet')}>
+            <AppText size={13} bold color="#15803D">🐶 Pet</AppText>
+          </Pressable>
+          <Pressable
+            style={[styles.lifeBtn, { backgroundColor: '#FEE2E2' }]}
+            onPress={() => handleHouseActivity('outside')}
+          >
+            <AppText size={13} bold color="#B91C1C">🚪 Outside</AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {houseActivityToast ? (
+        <View style={styles.toast} pointerEvents="none">
+          <AppText size={14} bold color="#FFFFFF">
+            {houseActivityToast}
           </AppText>
-        </Pressable>
+        </View>
       ) : null}
 
       {/* Dev-only lightweight frame timing pill */}
@@ -405,6 +527,164 @@ export default function VillageScreen() {
         </View>
       </Modal>
 
+      {/* Cement House Builder & Walk-Inside Modal */}
+      <Modal
+        visible={cementModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCementModalOpen(false)}
+      >
+        <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <AppText size={20} bold>
+                🏠 Build Your House from Scratch ({cementStage}/7)
+              </AppText>
+              <Pressable onPress={() => setCementModalOpen(false)} hitSlop={10}>
+                <MaterialCommunityIcons name="close" size={26} color={colors.text} />
+              </Pressable>
+            </View>
+
+            <View style={{ gap: spacing.sm }}>
+              {cementStage === 0 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 1 (Shovel & Pickaxe): Dig the foundation pit on your island!
+                  </AppText>
+                  <BigButton
+                    label="Dig Foundation Pit (Shovel)"
+                    icon="shovel"
+                    onPress={() => handleAdvanceCementHouse(1)}
+                  />
+                </>
+              ) : cementStage === 1 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 2 (Cement Bags & Trowel): Mix cement & sand and pour the foundation slab!
+                  </AppText>
+                  <BigButton
+                    label="Mix & Pour Cement Foundation"
+                    icon="truck-delivery"
+                    onPress={() => handleAdvanceCementHouse(2)}
+                  />
+                </>
+              ) : cementStage === 2 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 3 (Bricks & Cement Mortar): Stack bricks with cement to build the walls & doorway!
+                  </AppText>
+                  <BigButton
+                    label="Lay Bricks & Cement Walls"
+                    icon="wall"
+                    onPress={() => handleAdvanceCementHouse(3)}
+                  />
+                </>
+              ) : cementStage === 3 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 4 (Wrench & Pliers): Fit water pipes for your bathtub and electric wires for your lights!
+                  </AppText>
+                  <BigButton
+                    label="Fit Water Pipes & Electric Wires"
+                    icon="pipe"
+                    onPress={() => handleAdvanceCementHouse(4)}
+                  />
+                </>
+              ) : cementStage === 4 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 5 (Tile Cutter & Cement Plaster): Pick your floor tile color and lay the tiles!
+                  </AppText>
+                  <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                    {HOUSE_TILE_COLORS.map((tc) => (
+                      <Pressable
+                        key={tc.id}
+                        onPress={() => setPickedTileColor(tc.hex)}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: radius.pill,
+                          backgroundColor: tc.hex,
+                          borderWidth: pickedTileColor === tc.hex ? 3 : 1,
+                          borderColor: '#0F172A',
+                        }}
+                      >
+                        <AppText size={12} bold color="#0F172A">
+                          {tc.label}
+                        </AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <BigButton
+                    label="Lay Floor Tiles & Smooth Plaster"
+                    icon="grid"
+                    onPress={() => handleAdvanceCementHouse(5)}
+                  />
+                </>
+              ) : cementStage === 5 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 6 (Hammer & Roof Beams): Pick your roof color and build the roof!
+                  </AppText>
+                  <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                    {HOUSE_ROOF_COLORS.map((rc) => (
+                      <Pressable
+                        key={rc.id}
+                        onPress={() => setPickedRoofColor(rc.hex)}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: radius.pill,
+                          backgroundColor: rc.hex,
+                          borderWidth: pickedRoofColor === rc.hex ? 3 : 1,
+                          borderColor: '#0F172A',
+                        }}
+                      >
+                        <AppText size={12} bold color="#FFFFFF">
+                          {rc.label}
+                        </AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <BigButton
+                    label="Hammer Roof into Place"
+                    icon="hammer"
+                    onPress={() => handleAdvanceCementHouse(6)}
+                  />
+                </>
+              ) : cementStage === 6 ? (
+                <>
+                  <AppText size={14} color={colors.muted}>
+                    Step 7 (Home Setup): Move in your Bathtub, Dining Table with Food, Cozy Bed, Lamp & Puppy!
+                  </AppText>
+                  <BigButton
+                    label="Add Bathtub, Food Table, Bed & Pet!"
+                    icon="home-heart"
+                    onPress={() => handleAdvanceCementHouse(7)}
+                  />
+                </>
+              ) : (
+                <>
+                  <AppText size={15} bold color="#15803D">
+                    Your Cement House is complete! Walk inside to take a bath, eat food, sleep on your bed, and play with your puppy!
+                  </AppText>
+                  <BigButton
+                    label="Walk Inside My House!"
+                    icon="door-open"
+                    onPress={handleWalkInsideHouse}
+                  />
+                </>
+              )}
+              <BigButton
+                label="Back to 3D Island"
+                variant="secondary"
+                onPress={() => setCementModalOpen(false)}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Hidden reference to ensure MISSIONS is bundled cleanly */}
       {MISSIONS.length < 0 ? null : null}
     </View>
@@ -413,6 +693,45 @@ export default function VillageScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#7DD3FC' },
+  topPillsRow: {
+    position: 'absolute',
+    top: 10,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  mapPillInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(15,23,42,0.12)',
+  },
+  houseLifeBar: {
+    position: 'absolute',
+    top: 64,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  lifeBtn: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(15,23,42,0.12)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   mapPill: {
     position: 'absolute',
     top: 10,
