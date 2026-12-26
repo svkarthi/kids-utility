@@ -52,6 +52,7 @@ export type MathIslandsSceneProps = {
   initialCameraHeading?: number;
   reducedMotion: boolean;
   graphicsPreset: GraphicsPreset;
+  celebrateKey?: number;
   puzzleFocus?: {
     position: [number, number, number];
     lookAt: [number, number, number];
@@ -86,6 +87,35 @@ const INTERACT_POINTS: {
   { id: 'train-festival', label: 'Festival', position: [0, 0, -9.8], radius: 2.6, missionId: 'festival', kind: 'festival' },
 ];
 
+const CONFETTI_COLORS = ['#FDE047', '#F97316', '#38BDF8', '#4ADE80', '#EC4899', '#A855F7'];
+
+const CLOUD_DEFS: { x: number; y: number; z: number; s: number }[] = [
+  { x: -16, y: 8.5, z: -14, s: 1.4 },
+  { x: 14, y: 10.2, z: -18, s: 1.7 },
+  { x: 26, y: 7.5, z: 6, s: 1.3 },
+  { x: -14, y: 9.0, z: 16, s: 1.5 },
+  { x: 4, y: 11.4, z: 26, s: 1.8 },
+];
+
+function CloudPuff({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return (
+    <group position={position} scale={scale}>
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[3.2, 0.9, 1.8]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.95} />
+      </mesh>
+      <mesh position={[-0.6, 0.55, 0]}>
+        <boxGeometry args={[1.6, 0.7, 1.3]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.95} />
+      </mesh>
+      <mesh position={[0.7, 0.4, 0.1]}>
+        <boxGeometry args={[1.3, 0.55, 1.2]} />
+        <meshStandardMaterial color="#F1F5F9" roughness={0.95} />
+      </mesh>
+    </group>
+  );
+}
+
 function FloatingIslandBlock({
   position,
   width,
@@ -101,20 +131,50 @@ function FloatingIslandBlock({
 }) {
   return (
     <group position={position}>
-      {/* Grass top slab */}
+      {/* Lush grass top slab */}
       <mesh position={[0, -0.2, 0]} receiveShadow>
         <boxGeometry args={[width, 0.4, depth]} />
         <meshStandardMaterial color={grassColor} roughness={0.85} />
       </mesh>
+      {/* Subtle grass bevel edge */}
+      <mesh position={[0, -0.48, 0]}>
+        <boxGeometry args={[width * 0.96, 0.2, depth * 0.96]} />
+        <meshStandardMaterial color="#16A34A" roughness={0.9} />
+      </mesh>
       {/* Dirt body */}
-      <mesh position={[0, -1.25, 0]}>
+      <mesh position={[0, -1.35, 0]}>
         <boxGeometry args={[width * 0.9, 1.7, depth * 0.9]} />
         <meshStandardMaterial color={dirtColor} roughness={0.95} />
       </mesh>
-      {/* Underside taper block */}
-      <mesh position={[0, -2.4, 0]}>
-        <boxGeometry args={[width * 0.65, 0.7, depth * 0.65]} />
-        <meshStandardMaterial color="#8B5E34" roughness={0.98} />
+      {/* Underside rock taper block */}
+      <mesh position={[0, -2.55, 0]}>
+        <boxGeometry args={[width * 0.65, 0.85, depth * 0.65]} />
+        <meshStandardMaterial color="#7C5333" roughness={0.98} />
+      </mesh>
+    </group>
+  );
+}
+
+function FlowerPatch({
+  position,
+  color = '#F472B6',
+}: {
+  position: [number, number, number];
+  color?: string;
+}) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.14, 0]}>
+        <boxGeometry args={[0.12, 0.28, 0.12]} />
+        <meshStandardMaterial color="#15803D" />
+      </mesh>
+      <mesh position={[0, 0.32, 0]}>
+        <boxGeometry args={[0.28, 0.18, 0.28]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 0.36, 0]}>
+        <boxGeometry args={[0.12, 0.14, 0.12]} />
+        <meshStandardMaterial color="#FDE047" />
       </mesh>
     </group>
   );
@@ -124,25 +184,43 @@ function BlockTree({
   position,
   foliageColor = '#22C55E',
   scale = 1,
+  withApples = false,
 }: {
   position: [number, number, number];
   foliageColor?: string;
   scale?: number;
+  withApples?: boolean;
 }) {
   return (
     <group position={position} scale={scale}>
       <mesh position={[0, 0.55, 0]} castShadow>
-        <boxGeometry args={[0.38, 1.1, 0.38]} />
+        <boxGeometry args={[0.4, 1.1, 0.4]} />
         <meshStandardMaterial color="#854D0E" roughness={0.9} />
       </mesh>
       <mesh position={[0, 1.45, 0]} castShadow>
-        <boxGeometry args={[1.25, 0.95, 1.25]} />
+        <boxGeometry args={[1.3, 0.98, 1.3]} />
         <meshStandardMaterial color={foliageColor} roughness={0.8} />
       </mesh>
-      <mesh position={[0, 2.05, 0]}>
-        <boxGeometry args={[0.8, 0.45, 0.8]} />
+      <mesh position={[0, 2.08, 0]}>
+        <boxGeometry args={[0.85, 0.48, 0.85]} />
         <meshStandardMaterial color={foliageColor} roughness={0.75} />
       </mesh>
+      {withApples ? (
+        <>
+          <mesh position={[0.52, 1.35, 0.62]}>
+            <boxGeometry args={[0.22, 0.22, 0.22]} />
+            <meshStandardMaterial color="#EF4444" />
+          </mesh>
+          <mesh position={[-0.45, 1.55, 0.64]}>
+            <boxGeometry args={[0.22, 0.22, 0.22]} />
+            <meshStandardMaterial color="#DC2626" />
+          </mesh>
+          <mesh position={[0.2, 1.25, -0.66]}>
+            <boxGeometry args={[0.22, 0.22, 0.22]} />
+            <meshStandardMaterial color="#EF4444" />
+          </mesh>
+        </>
+      ) : null}
     </group>
   );
 }
@@ -156,7 +234,14 @@ function DecorationProp({
 }) {
   switch (reward.kind) {
     case 'tree':
-      return <BlockTree position={position} foliageColor={reward.rewardId.includes('blossom') ? '#F472B6' : '#16A34A'} scale={0.72} />;
+      return (
+        <BlockTree
+          position={position}
+          foliageColor={reward.rewardId.includes('blossom') ? '#F472B6' : '#16A34A'}
+          scale={0.76}
+          withApples={reward.rewardId.includes('apple')}
+        />
+      );
     case 'lamp':
       return (
         <group position={position}>
@@ -166,7 +251,11 @@ function DecorationProp({
           </mesh>
           <mesh position={[0, 1.35, 0]}>
             <boxGeometry args={[0.42, 0.42, 0.42]} />
-            <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.45} />
+            <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.65} />
+          </mesh>
+          <mesh position={[0, 1.62, 0]}>
+            <boxGeometry args={[0.5, 0.12, 0.5]} />
+            <meshStandardMaterial color="#1E293B" />
           </mesh>
         </group>
       );
@@ -174,15 +263,19 @@ function DecorationProp({
       return (
         <group position={position}>
           <mesh position={[0, 0.35, 0]}>
-            <boxGeometry args={[1.1, 0.14, 0.48]} />
+            <boxGeometry args={[1.15, 0.14, 0.5]} />
             <meshStandardMaterial color="#B45309" />
           </mesh>
+          <mesh position={[0, 0.62, -0.2]}>
+            <boxGeometry args={[1.15, 0.28, 0.1]} />
+            <meshStandardMaterial color="#D97706" />
+          </mesh>
           <mesh position={[-0.4, 0.18, 0]}>
-            <boxGeometry args={[0.14, 0.36, 0.38]} />
+            <boxGeometry args={[0.14, 0.36, 0.4]} />
             <meshStandardMaterial color="#78350F" />
           </mesh>
           <mesh position={[0.4, 0.18, 0]}>
-            <boxGeometry args={[0.14, 0.36, 0.38]} />
+            <boxGeometry args={[0.14, 0.36, 0.4]} />
             <meshStandardMaterial color="#78350F" />
           </mesh>
         </group>
@@ -190,12 +283,12 @@ function DecorationProp({
     default:
       return (
         <group position={position}>
-          <mesh position={[0, 0.8, 0]}>
-            <boxGeometry args={[0.12, 1.6, 0.12]} />
+          <mesh position={[0, 0.85, 0]}>
+            <boxGeometry args={[0.12, 1.7, 0.12]} />
             <meshStandardMaterial color="#475569" />
           </mesh>
-          <mesh position={[0.32, 1.3, 0]}>
-            <boxGeometry args={[0.6, 0.42, 0.08]} />
+          <mesh position={[0.34, 1.35, 0]}>
+            <boxGeometry args={[0.64, 0.44, 0.08]} />
             <meshStandardMaterial color="#38BDF8" />
           </mesh>
         </group>
@@ -216,6 +309,7 @@ export function MathIslandsScene({
   initialCameraHeading = 0,
   reducedMotion,
   graphicsPreset,
+  celebrateKey = 0,
   puzzleFocus,
   onNearbyChange,
   onPlayerMovePersist,
@@ -225,8 +319,19 @@ export function MathIslandsScene({
   const { camera, scene } = useThree();
   const avatarGroupRef = useRef<THREE.Group>(null);
   const avatarBodyRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Mesh>(null);
+  const rightLegRef = useRef<THREE.Mesh>(null);
+  const leftArmRef = useRef<THREE.Mesh>(null);
+  const rightArmRef = useRef<THREE.Mesh>(null);
   const birdRef = useRef<THREE.Group>(null);
+  const leftWingRef = useRef<THREE.Mesh>(null);
+  const rightWingRef = useRef<THREE.Mesh>(null);
   const trainRef = useRef<THREE.Group>(null);
+  const cloudsRef = useRef<THREE.Group>(null);
+  const beaconsRef = useRef<THREE.Group>(null);
+  const confettiRef = useRef<THREE.Group>(null);
+  const celebrateTimerRef = useRef(0);
+  const lastCelebrateKeyRef = useRef(celebrateKey);
 
   const playerStateRef = useRef<PlayerPhysicsState>(
     createInitialPlayerState({
@@ -271,6 +376,15 @@ export function MathIslandsScene({
   useFrame((_, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
     clockElapsedRef.current += dt;
+    const t = clockElapsedRef.current;
+
+    // Trigger confetti burst when celebrateKey increments
+    if (celebrateKey !== lastCelebrateKeyRef.current) {
+      lastCelebrateKeyRef.current = celebrateKey;
+      if (!reducedMotion) {
+        celebrateTimerRef.current = 1.6;
+      }
+    }
 
     // Frame timing sampler (for hardware profiling)
     if (onFrameStats) {
@@ -293,12 +407,10 @@ export function MathIslandsScene({
     const input = inputRef.current;
 
     if (!puzzleFocus) {
-      // Cancel auto-walk immediately on joystick input
       if (Math.hypot(input.moveX, input.moveY) >= 0.14 && input.autoWalkTarget) {
         input.autoWalkTarget = null;
       }
 
-      // Bounded fixed-step physics
       accumulatorRef.current = Math.min(0.1, accumulatorRef.current + dt);
       while (accumulatorRef.current >= FIXED_DT) {
         const { player: nextPlayer, reachedAutoWalkTarget } = stepPlayerPhysics(
@@ -324,7 +436,6 @@ export function MathIslandsScene({
         accumulatorRef.current -= FIXED_DT;
       }
 
-      // Third-person camera update
       const orbitYaw = input.orbitDeltaYaw;
       const orbitPitch = input.orbitDeltaPitch;
       const shouldRecenter = input.recenterRequested;
@@ -356,7 +467,6 @@ export function MathIslandsScene({
         camStateRef.current.lookAt.z,
       );
 
-      // Periodic safe position notification (throttled)
       persistTimerRef.current += dt;
       if (persistTimerRef.current > 2.5 && onPlayerMovePersist) {
         persistTimerRef.current = 0;
@@ -364,7 +474,6 @@ export function MathIslandsScene({
         onPlayerMovePersist([safe.x, safe.y, safe.z], camStateRef.current.yaw);
       }
 
-      // Nearby interactable detection (never activate through walls)
       if (onNearbyChange) {
         const px = playerStateRef.current.position.x;
         const pz = playerStateRef.current.position.z;
@@ -393,7 +502,6 @@ export function MathIslandsScene({
         }
       }
     } else {
-      // Smoothly frame the puzzle area while keeping the world genuinely 3D
       const lerpFactor = reducedMotion ? 1 : Math.min(1, dt * 4);
       camera.position.x += (puzzleFocus.position[0] - camera.position.x) * lerpFactor;
       camera.position.y += (puzzleFocus.position[1] - camera.position.y) * lerpFactor;
@@ -401,28 +509,66 @@ export function MathIslandsScene({
       camera.lookAt(puzzleFocus.lookAt[0], puzzleFocus.lookAt[1], puzzleFocus.lookAt[2]);
     }
 
-    // Update avatar mesh transform outside React state
+    // Articulated explorer avatar animation (arms, legs, bob, jump raise)
     const p = playerStateRef.current;
     if (avatarGroupRef.current) {
       avatarGroupRef.current.position.set(p.position.x, p.position.y, p.position.z);
       avatarGroupRef.current.rotation.y = p.facingYaw;
     }
+    const swing = reducedMotion || !p.isMoving || !p.grounded ? 0 : Math.sin(p.walkPhase) * 0.65;
     if (avatarBodyRef.current) {
-      const bob =
+      avatarBodyRef.current.position.y =
         reducedMotion || !p.isMoving || !p.grounded ? 0 : Math.abs(Math.sin(p.walkPhase)) * 0.1;
-      avatarBodyRef.current.position.y = bob;
+    }
+    if (leftLegRef.current && rightLegRef.current) {
+      leftLegRef.current.rotation.x = p.grounded ? swing : 0.35;
+      rightLegRef.current.rotation.x = p.grounded ? -swing : -0.35;
+    }
+    if (leftArmRef.current && rightArmRef.current) {
+      leftArmRef.current.rotation.x = p.grounded ? -swing : -2.2;
+      rightArmRef.current.rotation.x = p.grounded ? swing : -2.2;
     }
 
-    // Square companion bird gentle bob
+    // Companion bird bob + wing flap
     if (birdRef.current && !reducedMotion) {
-      birdRef.current.position.y = 0.55 + Math.sin(clockElapsedRef.current * 3.5) * 0.08;
+      birdRef.current.position.y = 0.62 + Math.sin(t * 3.8) * 0.1;
+      birdRef.current.rotation.y = Math.sin(t * 1.4) * 0.25;
+    }
+    if (leftWingRef.current && rightWingRef.current && !reducedMotion) {
+      const flap = Math.sin(t * 10) * 0.35;
+      leftWingRef.current.rotation.z = flap;
+      rightWingRef.current.rotation.z = -flap;
     }
 
-    // Animated festival train once all four landmarks are repaired
+    // Drifting sky clouds
+    if (cloudsRef.current && !reducedMotion) {
+      cloudsRef.current.position.x = Math.sin(t * 0.08) * 4.5;
+    }
+
+    // Spinning glowing bridge beacons
+    if (beaconsRef.current && !reducedMotion) {
+      beaconsRef.current.rotation.y = t * 1.8;
+      beaconsRef.current.position.y = Math.sin(t * 3.2) * 0.14;
+    }
+
+    // Confetti burst animation
+    if (confettiRef.current) {
+      if (celebrateTimerRef.current > 0) {
+        celebrateTimerRef.current = Math.max(0, celebrateTimerRef.current - dt);
+        confettiRef.current.visible = true;
+        const progress = 1 - celebrateTimerRef.current / 1.6;
+        confettiRef.current.position.y = 0.8 + progress * 3.4;
+        confettiRef.current.rotation.y = progress * Math.PI * 2.5;
+      } else {
+        confettiRef.current.visible = false;
+      }
+    }
+
+    // Animated festival train
     if (trainRef.current && festivalUnlocked && !reducedMotion) {
-      const t = clockElapsedRef.current * 0.6;
-      trainRef.current.position.x = Math.sin(t) * 2.8;
-      trainRef.current.rotation.y = Math.cos(t) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      const tr = t * 0.55;
+      trainRef.current.position.x = Math.sin(tr) * 2.4;
+      trainRef.current.rotation.y = Math.cos(tr) >= 0 ? Math.PI / 2 : -Math.PI / 2;
     }
   });
 
@@ -437,14 +583,38 @@ export function MathIslandsScene({
   return (
     <>
       <color attach="background" args={['#7DD3FC']} />
-      <fog attach="fog" args={['#7DD3FC', 28, 78]} />
+      <fog attach="fog" args={['#7DD3FC', 30, 82]} />
 
-      {/* Simple, crisp tablet-friendly lighting */}
-      <hemisphereLight args={['#E0F2FE', '#14532D', 0.95]} />
-      <directionalLight position={[12, 20, 10]} intensity={1.15} color="#FFFBEB" />
+      {/* Warm crisp tablet-friendly lighting */}
+      <hemisphereLight args={['#F0F9FF', '#14532D', 1.0]} />
+      <directionalLight position={[14, 22, 12]} intensity={1.2} color="#FFFBEB" />
+
+      {/* Shimmering ocean plane below the floating islands */}
+      <mesh position={[6, -7.5, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[140, 140]} />
+        <meshStandardMaterial color="#0EA5E9" roughness={0.35} metalness={0.08} />
+      </mesh>
+
+      {/* Drifting low-poly clouds */}
+      {graphicsPreset !== 'low' ? (
+        <group ref={cloudsRef}>
+          {CLOUD_DEFS.map((c, idx) => (
+            <CloudPuff key={idx} position={[c.x, c.y, c.z]} scale={c.s} />
+          ))}
+        </group>
+      ) : null}
 
       {/* Floating Island 1: Bridge Bay */}
       <FloatingIslandBlock position={[0, 0, 2]} width={18} depth={11} grassColor="#4ADE80" />
+
+      {/* Cobble stepping-stone path leading to the bridge */}
+      {[1.8, 0.5, -0.8, -2.1].map((zPos, i) => (
+        <mesh key={i} position={[0, 0.02, zPos]}>
+          <boxGeometry args={[2.1, 0.06, 0.78]} />
+          <meshStandardMaterial color={i % 2 === 0 ? '#E2E8F0' : '#CBD5E1'} roughness={0.95} />
+        </mesh>
+      ))}
+
       {/* Walkable slope ramp + raised overlook platform */}
       <mesh position={[7, 0.55, 0]} rotation={[0, 0, 0.35]}>
         <boxGeometry args={[3.2, 0.25, 3]} />
@@ -454,33 +624,52 @@ export function MathIslandsScene({
         <boxGeometry args={[2.5, 1.1, 3]} />
         <meshStandardMaterial color="#22C55E" roughness={0.85} />
       </mesh>
+
       {/* Solid obstacle stone block (prototype test obstacle) */}
       <mesh position={[-6.1, 0.7, -1.1]}>
         <boxGeometry args={[1.4, 1.4, 1.4]} />
         <meshStandardMaterial color="#94A3B8" roughness={0.95} />
       </mesh>
 
-      {/* Bridge Bay north landing + Village Station House */}
+      {/* Bridge Bay north landing + Upgraded Village Station House */}
       <FloatingIslandBlock position={[0, 0, -12]} width={10} depth={5} grassColor="#4ADE80" />
       <group position={[0, 0, -12]}>
         {/* Station walls */}
         <mesh position={[0, 1.1, 0]}>
-          <boxGeometry args={[4.2, 2.2, 2.4]} />
+          <boxGeometry args={[4.4, 2.2, 2.5]} />
           <meshStandardMaterial color="#FEF3C7" roughness={0.8} />
         </mesh>
-        {/* Door */}
-        <mesh position={[0, 0.65, 1.22]}>
-          <boxGeometry args={[0.9, 1.3, 0.08]} />
+        {/* Warm door & awning */}
+        <mesh position={[0, 0.68, 1.28]}>
+          <boxGeometry args={[0.92, 1.36, 0.08]} />
           <meshStandardMaterial color="#92400E" />
+        </mesh>
+        <mesh position={[0, 1.52, 1.48]}>
+          <boxGeometry args={[1.6, 0.16, 0.58]} />
+          <meshStandardMaterial color={roofHex} />
+        </mesh>
+        {/* Glowing warm windows */}
+        <mesh position={[-1.35, 1.15, 1.28]}>
+          <boxGeometry args={[0.72, 0.64, 0.08]} />
+          <meshStandardMaterial color="#FEF08A" emissive="#F59E0B" emissiveIntensity={0.4} />
+        </mesh>
+        <mesh position={[1.35, 1.15, 1.28]}>
+          <boxGeometry args={[0.72, 0.64, 0.08]} />
+          <meshStandardMaterial color="#FEF08A" emissive="#F59E0B" emissiveIntensity={0.4} />
+        </mesh>
+        {/* Chimney */}
+        <mesh position={[1.4, 3.15, -0.4]}>
+          <boxGeometry args={[0.52, 0.85, 0.52]} />
+          <meshStandardMaterial color="#94A3B8" />
         </mesh>
         {/* Dynamic chosen roof color */}
         <mesh position={[0, 2.55, 0]}>
-          <boxGeometry args={[4.8, 0.75, 3.0]} />
-          <meshStandardMaterial color={roofHex} roughness={0.65} />
+          <boxGeometry args={[5.0, 0.78, 3.15]} />
+          <meshStandardMaterial color={roofHex} roughness={0.62} />
         </mesh>
-        <mesh position={[0, 3.05, 0]}>
-          <boxGeometry args={[3.2, 0.38, 1.9]} />
-          <meshStandardMaterial color={roofHex} roughness={0.6} />
+        <mesh position={[0, 3.08, 0]}>
+          <boxGeometry args={[3.4, 0.4, 2.0]} />
+          <meshStandardMaterial color={roofHex} roughness={0.58} />
         </mesh>
       </group>
 
@@ -495,7 +684,7 @@ export function MathIslandsScene({
         const plankCount = gap.repaired ? gap.totalNeeded : gap.laidCount;
         return (
           <group key={gapIdx} position={[0, -0.05, zCenter]}>
-            {/* Side rails */}
+            {/* Side rails & posts */}
             <mesh position={[-1.45, 0.25, 0]}>
               <boxGeometry args={[0.18, 0.45, 2.1]} />
               <meshStandardMaterial color="#78350F" />
@@ -503,6 +692,14 @@ export function MathIslandsScene({
             <mesh position={[1.45, 0.25, 0]}>
               <boxGeometry args={[0.18, 0.45, 2.1]} />
               <meshStandardMaterial color="#78350F" />
+            </mesh>
+            <mesh position={[-1.45, 0.55, 0.9]}>
+              <boxGeometry args={[0.24, 0.75, 0.24]} />
+              <meshStandardMaterial color="#92400E" />
+            </mesh>
+            <mesh position={[1.45, 0.55, 0.9]}>
+              <boxGeometry args={[0.24, 0.75, 0.24]} />
+              <meshStandardMaterial color="#92400E" />
             </mesh>
             {/* Dynamic planks based on saved placement state */}
             {Array.from({ length: Math.min(gap.totalNeeded, Math.max(1, plankCount)) }).map(
@@ -512,40 +709,78 @@ export function MathIslandsScene({
                 if (!isPlaced) return null;
                 return (
                   <mesh key={pIdx} position={[0, 0.04, offset]}>
-                    <boxGeometry args={[2.75, 0.14, 0.32]} />
+                    <boxGeometry args={[2.78, 0.14, 0.34]} />
                     <meshStandardMaterial
                       color={gap.repaired ? '#F59E0B' : '#FDE047'}
-                      roughness={0.7}
+                      roughness={0.68}
                     />
                   </mesh>
                 );
               },
             )}
-            {/* Glowing marker when unrepaired */}
+            {/* Spinning glowing diamond marker when unrepaired */}
             {!gap.repaired ? (
-              <mesh position={[0, 0.9, 0]}>
-                <boxGeometry args={[0.42, 0.42, 0.42]} />
-                <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.6} />
-              </mesh>
+              <group ref={gapIdx === 0 ? beaconsRef : undefined} position={[0, 0.95, 0]}>
+                <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
+                  <boxGeometry args={[0.42, 0.42, 0.42]} />
+                  <meshStandardMaterial
+                    color="#FDE047"
+                    emissive="#F59E0B"
+                    emissiveIntensity={0.8}
+                  />
+                </mesh>
+              </group>
             ) : null}
           </group>
         );
       })}
 
-      {/* Little square companion bird beside the bridge */}
-      <group ref={birdRef} position={[1.9, 0.55, -2.6]}>
+      {/* Celebration 3D confetti burst */}
+      <group ref={confettiRef} position={[0, 1.2, -5.5]} visible={false}>
+        {Array.from({ length: 12 }).map((_, i) => {
+          const angle = (i / 12) * Math.PI * 2;
+          const r = 1.2 + (i % 3) * 0.65;
+          return (
+            <mesh
+              key={i}
+              position={[Math.cos(angle) * r, (i % 4) * 0.35, Math.sin(angle) * r]}
+              rotation={[i * 0.6, i * 0.9, 0]}
+            >
+              <boxGeometry args={[0.24, 0.24, 0.24]} />
+              <meshStandardMaterial
+                color={CONFETTI_COLORS[i % CONFETTI_COLORS.length]}
+                emissive={CONFETTI_COLORS[i % CONFETTI_COLORS.length]}
+                emissiveIntensity={0.3}
+              />
+            </mesh>
+          );
+        })}
+      </group>
+
+      {/* Expressive flapping companion square bird */}
+      <group ref={birdRef} position={[1.9, 0.62, -2.6]}>
         <mesh>
-          <boxGeometry args={[0.48, 0.42, 0.48]} />
-          <meshStandardMaterial color="#38BDF8" roughness={0.6} />
+          <boxGeometry args={[0.5, 0.44, 0.5]} />
+          <meshStandardMaterial color="#38BDF8" roughness={0.55} />
         </mesh>
-        {/* Beak */}
-        <mesh position={[0, 0, -0.28]}>
-          <boxGeometry args={[0.18, 0.14, 0.14]} />
+        <mesh position={[0, 0.02, -0.3]}>
+          <boxGeometry args={[0.18, 0.14, 0.16]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
-        {/* Wing */}
-        <mesh position={[0.26, 0, 0]}>
-          <boxGeometry args={[0.1, 0.24, 0.28]} />
+        <mesh position={[-0.12, 0.1, -0.25]}>
+          <boxGeometry args={[0.08, 0.08, 0.04]} />
+          <meshStandardMaterial color="#0F172A" />
+        </mesh>
+        <mesh position={[0.12, 0.1, -0.25]}>
+          <boxGeometry args={[0.08, 0.08, 0.04]} />
+          <meshStandardMaterial color="#0F172A" />
+        </mesh>
+        <mesh ref={leftWingRef} position={[-0.3, 0.02, 0]}>
+          <boxGeometry args={[0.12, 0.24, 0.32]} />
+          <meshStandardMaterial color="#0284C7" />
+        </mesh>
+        <mesh ref={rightWingRef} position={[0.3, 0.02, 0]}>
+          <boxGeometry args={[0.12, 0.24, 0.32]} />
           <meshStandardMaterial color="#0284C7" />
         </mesh>
       </group>
@@ -567,8 +802,8 @@ export function MathIslandsScene({
           <meshStandardMaterial color="#9A3412" />
         </mesh>
       </group>
-      <BlockTree position={[15.5, 0.8, -3.5]} foliageColor="#EF4444" scale={0.9} />
-      <BlockTree position={[17.8, 0.8, -2.5]} foliageColor="#22C55E" scale={0.85} />
+      <BlockTree position={[15.5, 0.8, -3.5]} foliageColor="#22C55E" scale={0.95} withApples />
+      <BlockTree position={[17.8, 0.8, -2.5]} foliageColor="#16A34A" scale={0.85} withApples />
 
       {/* Floating Island 3: Garden Grove */}
       <FloatingIslandBlock position={[17, 0.5, 16.5]} width={13} depth={12} grassColor="#4ADE80" />
@@ -578,6 +813,21 @@ export function MathIslandsScene({
       </mesh>
       <BlockTree position={[20.5, 0.5, 14]} foliageColor="#F472B6" scale={1.0} />
       <BlockTree position={[13.2, 0.5, 19]} foliageColor="#A855F7" scale={0.85} />
+      {/* Sun Gate Arch */}
+      <group position={[17, 0.5, 12.2]}>
+        <mesh position={[-1.4, 1.2, 0]}>
+          <boxGeometry args={[0.35, 2.4, 0.35]} />
+          <meshStandardMaterial color={repairedLandmarks.includes('garden-grove') ? '#FACC15' : '#94A3B8'} />
+        </mesh>
+        <mesh position={[1.4, 1.2, 0]}>
+          <boxGeometry args={[0.35, 2.4, 0.35]} />
+          <meshStandardMaterial color={repairedLandmarks.includes('garden-grove') ? '#FACC15' : '#94A3B8'} />
+        </mesh>
+        <mesh position={[0, 2.45, 0]}>
+          <boxGeometry args={[3.4, 0.45, 0.48]} />
+          <meshStandardMaterial color={repairedLandmarks.includes('garden-grove') ? '#F59E0B' : '#CBD5E1'} />
+        </mesh>
+      </group>
 
       {/* Floating Island 4: Picnic Port */}
       <FloatingIslandBlock position={[-1.5, 0.2, 18]} width={13} depth={11} grassColor="#34D399" />
@@ -588,6 +838,11 @@ export function MathIslandsScene({
       <mesh position={[7.8, 0.3, 17.5]}>
         <boxGeometry args={[6, 0.22, 3]} />
         <meshStandardMaterial color="#FDE68A" />
+      </mesh>
+      {/* Picnic blanket */}
+      <mesh position={[-1.5, 0.24, 17.5]}>
+        <boxGeometry args={[2.8, 0.06, 2.2]} />
+        <meshStandardMaterial color="#FB7185" />
       </mesh>
 
       {/* Free-build plot pad & earned decorations */}
@@ -602,73 +857,119 @@ export function MathIslandsScene({
         return <DecorationProp key={placement.slotId} reward={reward} position={slot.position} />;
       })}
 
-      {/* Animated Train Festival Engine */}
+      {/* Animated Train Festival Engine + 2 colorful carriages */}
       {festivalUnlocked ? (
         <group ref={trainRef} position={[0, 0.5, -10.2]}>
-          <mesh position={[0, 0.4, 0]}>
-            <boxGeometry args={[1.6, 0.75, 0.9]} />
+          {/* Locomotive */}
+          <mesh position={[0, 0.42, 0]}>
+            <boxGeometry args={[1.6, 0.78, 0.9]} />
             <meshStandardMaterial color="#EF4444" />
           </mesh>
-          <mesh position={[0.45, 0.9, 0]}>
-            <boxGeometry args={[0.6, 0.6, 0.78]} />
+          <mesh position={[0.45, 0.95, 0]}>
+            <boxGeometry args={[0.62, 0.62, 0.8]} />
             <meshStandardMaterial color="#FACC15" />
           </mesh>
-          <mesh position={[-0.45, 0.95, 0]}>
-            <boxGeometry args={[0.25, 0.45, 0.25]} />
+          <mesh position={[-0.48, 0.98, 0]}>
+            <boxGeometry args={[0.26, 0.48, 0.26]} />
             <meshStandardMaterial color="#1E293B" />
+          </mesh>
+          {/* Trailing Carriage 1 */}
+          <mesh position={[-1.7, 0.36, 0]}>
+            <boxGeometry args={[1.2, 0.64, 0.82]} />
+            <meshStandardMaterial color="#38BDF8" />
+          </mesh>
+          {/* Trailing Carriage 2 */}
+          <mesh position={[-3.1, 0.36, 0]}>
+            <boxGeometry args={[1.2, 0.64, 0.82]} />
+            <meshStandardMaterial color="#4ADE80" />
           </mesh>
         </group>
       ) : null}
 
-      {/* Scenery trees on Bridge Bay (low-poly, cheap) */}
+      {/* Scenery trees & cheerful flower patches */}
       {graphicsPreset !== 'low' ? (
         <>
           <BlockTree position={[-7.2, 0, 5.2]} />
           <BlockTree position={[7.4, 1.1, 3.5]} scale={0.78} />
           <BlockTree position={[-3.8, 0, -12.6]} scale={0.85} />
           <BlockTree position={[3.8, 0, -12.6]} scale={0.85} />
+          <FlowerPatch position={[-2.2, 0, 0.6]} color="#F472B6" />
+          <FlowerPatch position={[2.6, 0, 1.4]} color="#A855F7" />
+          <FlowerPatch position={[3.2, 0, -2.8]} color="#FACC15" />
+          <FlowerPatch position={[-3.0, 0, -2.6]} color="#38BDF8" />
         </>
       ) : null}
 
-      {/* Original block-built Explorer Avatar */}
+      {/* Articulated Original Block-Built Explorer Avatar */}
       <group ref={avatarGroupRef} position={initialSpawn}>
-        {/* Inexpensive ground contact shadow disc */}
+        {/* Ground contact shadow disc */}
         <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.46, 12]} />
+          <circleGeometry args={[0.48, 12]} />
           <meshBasicMaterial color="#000000" transparent opacity={0.22} />
         </mesh>
 
         <group ref={avatarBodyRef}>
-          {/* Legs */}
-          <mesh position={[-0.16, 0.26, 0]}>
-            <boxGeometry args={[0.24, 0.52, 0.24]} />
+          {/* Animated Legs */}
+          <mesh ref={leftLegRef} position={[-0.16, 0.28, 0]}>
+            <boxGeometry args={[0.24, 0.56, 0.24]} />
             <meshStandardMaterial color="#1E3A8A" />
           </mesh>
-          <mesh position={[0.16, 0.26, 0]}>
-            <boxGeometry args={[0.24, 0.52, 0.24]} />
+          <mesh ref={rightLegRef} position={[0.16, 0.28, 0]}>
+            <boxGeometry args={[0.24, 0.56, 0.24]} />
             <meshStandardMaterial color="#1E3A8A" />
           </mesh>
           {/* Torso */}
-          <mesh position={[0, 0.78, 0]}>
-            <boxGeometry args={[0.62, 0.58, 0.36]} />
-            <meshStandardMaterial color={bodyColor} roughness={0.65} />
+          <mesh position={[0, 0.8, 0]}>
+            <boxGeometry args={[0.64, 0.58, 0.38]} />
+            <meshStandardMaterial color={bodyColor} roughness={0.62} />
+          </mesh>
+          {/* Animated Arms */}
+          <mesh ref={leftArmRef} position={[-0.44, 0.82, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.2]} />
+            <meshStandardMaterial color={bodyColor} />
+          </mesh>
+          <mesh ref={rightArmRef} position={[0.44, 0.82, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.2]} />
+            <meshStandardMaterial color={bodyColor} />
+          </mesh>
+          {/* Explorer Backpack (iconic silhouette from behind!) */}
+          <mesh position={[0, 0.82, -0.26]}>
+            <boxGeometry args={[0.44, 0.42, 0.18]} />
+            <meshStandardMaterial color="#B45309" roughness={0.75} />
           </mesh>
           {/* Scarf */}
-          <mesh position={[0, 1.05, 0]}>
-            <boxGeometry args={[0.68, 0.16, 0.44]} />
+          <mesh position={[0, 1.07, 0]}>
+            <boxGeometry args={[0.7, 0.16, 0.46]} />
             <meshStandardMaterial color={scarfHex} roughness={0.55} />
           </mesh>
           {/* Head */}
-          <mesh position={[0, 1.38, 0]}>
+          <mesh position={[0, 1.4, 0]}>
             <boxGeometry args={[0.56, 0.52, 0.5]} />
-            <meshStandardMaterial color="#FDE68A" roughness={0.65} />
+            <meshStandardMaterial color="#FDE68A" roughness={0.62} />
           </mesh>
+          {/* Style-specific headgear */}
+          {avatar.style === 'sprout' ? (
+            <mesh position={[0, 1.76, 0]}>
+              <boxGeometry args={[0.18, 0.26, 0.18]} />
+              <meshStandardMaterial color="#22C55E" />
+            </mesh>
+          ) : avatar.style === 'star' ? (
+            <mesh position={[0, 1.74, 0]} rotation={[0, Math.PI / 4, 0]}>
+              <boxGeometry args={[0.28, 0.22, 0.28]} />
+              <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.35} />
+            </mesh>
+          ) : (
+            <mesh position={[0, 1.68, 0.04]}>
+              <boxGeometry args={[0.6, 0.14, 0.58]} />
+              <meshStandardMaterial color="#1D4ED8" />
+            </mesh>
+          )}
           {/* Eyes */}
-          <mesh position={[-0.12, 1.4, 0.26]}>
+          <mesh position={[-0.12, 1.42, 0.26]}>
             <boxGeometry args={[0.09, 0.09, 0.04]} />
             <meshStandardMaterial color="#0F172A" />
           </mesh>
-          <mesh position={[0.12, 1.4, 0.26]}>
+          <mesh position={[0.12, 1.42, 0.26]}>
             <boxGeometry args={[0.09, 0.09, 0.04]} />
             <meshStandardMaterial color="#0F172A" />
           </mesh>

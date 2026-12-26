@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing } from '@core/theme';
 
 import { speakPrompt, stopSpeech } from '../audio/narration';
+import { playSfx } from '../audio/sfx';
 import { DotPattern } from '../components/DotPattern';
 import { HintButton } from '../components/HintButton';
 import { ObjectTray } from '../components/ObjectTray';
@@ -120,6 +121,7 @@ export default function MissionScreen() {
   const [chosenRoof, setChosenRoof] = useState<RoofColor>(
     existingCheckpoint?.chosenRoofColor ?? miState.chosenRoofColor,
   );
+  const [celebrateKey, setCelebrateKey] = useState<number>(0);
 
   const promptEntry = useMemo(
     () => formatPrompt(puzzle.promptKey, puzzle.promptParams),
@@ -211,6 +213,7 @@ export default function MissionScreen() {
   const isLayoutScene = puzzle.scene === 'group-layouts';
 
   const handleTapObject = () => {
+    playSfx('snap', settings.soundEnabled);
     const nextPlaced = Math.min(puzzle.interactiveTargetCount, placedCount + 1);
     setPlacedCount(nextPlaced);
     const readyToAnswer = nextPlaced >= puzzle.interactiveTargetCount;
@@ -222,6 +225,7 @@ export default function MissionScreen() {
 
   const handleAddToBin = (binIndex: number) => {
     if (trayRemaining <= 0) return;
+    playSfx('snap', settings.soundEnabled);
     const nextBins = bins.map((count, i) => (i === binIndex ? count + 1 : count));
     const nextTray = trayRemaining - 1;
     setBins(nextBins);
@@ -364,6 +368,8 @@ export default function MissionScreen() {
     };
 
     if (missionId === 'bb-1' && mode === 'story') {
+      playSfx('fanfare', settings.soundEnabled);
+      setCelebrateKey((k) => k + 1);
       setPhase('roof-choice');
       const cp = persistCheckpoint({ phase: 'roof-choice' });
       void mathIslandsRepository.commitCompletion({
@@ -383,6 +389,8 @@ export default function MissionScreen() {
       reward,
       nextCheckpoint: null,
     });
+    playSfx('fanfare', settings.soundEnabled);
+    setCelebrateKey((k) => k + 1);
     setPhase('complete');
   };
 
@@ -400,6 +408,8 @@ export default function MissionScreen() {
     });
 
     if (evalRes.correct) {
+      playSfx('chime', settings.soundEnabled);
+      setCelebrateKey((k) => k + 1);
       setFeedbackText(`${puzzle.equationText} · ${evalRes.feedbackText}`);
       setHighlightIndex(undefined);
       speakPrompt(`${puzzle.equationText}. Great job!`, settings.soundEnabled);
@@ -416,6 +426,7 @@ export default function MissionScreen() {
     setAssistance(evalRes.assistance);
     setHighlightIndex(evalRes.highlightIndex);
     setFeedbackText(evalRes.feedbackText);
+    playSfx('boop', settings.soundEnabled);
     speakPrompt(evalRes.feedbackText, settings.soundEnabled);
     persistCheckpoint({
       attempts: nextAttempts,
@@ -472,6 +483,7 @@ export default function MissionScreen() {
         inputRef={inputRef}
         reducedMotion={settings.reducedMotion}
         graphicsPreset={miState.graphicsPreset}
+        celebrateKey={celebrateKey}
         puzzleFocus={{
           position: [0, 4.4, -0.5],
           lookAt: [0, 0.4, -6.5],

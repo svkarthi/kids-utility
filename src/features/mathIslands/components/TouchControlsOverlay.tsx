@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@core/components/ui';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing } from '@core/theme';
 
+import { playSfx } from '../audio/sfx';
 import { clearWorldInputs, type WorldInputState } from '../world/inputState';
 import type { NearbyInteractable } from '../world/sceneGeometry';
 
@@ -296,6 +297,9 @@ export function TouchControlsOverlay({
           accessibilityLabel="Jump"
           testID="mi-jump-button"
           onPressIn={() => {
+            if (!inputRef.current.jumpHeld) {
+              playSfx('jump', soundEnabled);
+            }
             inputRef.current.jumpHeld = true;
           }}
           onPressOut={() => {
