@@ -65,4 +65,15 @@ describe('Android & Hermes regression guards', () => {
     expect(wf).toContain('--v2-signing-enabled true');
     expect(wf).toContain('--v3-signing-enabled true');
   });
+
+  test('app.json registers withProguardRules to keep ExpoView (GLView) constructors under R8', () => {
+    const appJson = JSON.parse(readProjectFile('app.json'));
+    const plugins: unknown[] = appJson.expo.plugins ?? [];
+    expect(plugins).toContain('./plugins/withProguardRules');
+
+    const pluginSrc = readProjectFile('plugins/withProguardRules.js');
+    expect(pluginSrc).toContain('-keep class expo.modules.**');
+    expect(pluginSrc).toContain('expo.modules.kotlin.views.ExpoView');
+    expect(pluginSrc).toContain('public <init>(android.content.Context, expo.modules.kotlin.AppContext)');
+  });
 });
