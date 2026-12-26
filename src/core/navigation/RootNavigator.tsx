@@ -132,12 +132,12 @@ export default function RootNavigator() {
         <Stack.Screen
           name="Science"
           component={SafeDiscoveryScreen}
-          options={{ headerShown: false, orientation: 'landscape' }}
+          options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
         <Stack.Screen
           name="SocialScience"
           component={SafeDiscoveryScreen}
-          options={{ headerShown: false, orientation: 'landscape' }}
+          options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
         <Stack.Screen
