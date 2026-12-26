@@ -3,7 +3,7 @@
     "name": "Kids Utility",
     "slug": "kids-utility",
     "scheme": "kidsutility",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "splash": {
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.svkarthi.kidsutility",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [],
       "adaptiveIcon": {
         "backgroundColor": "#14532D",
