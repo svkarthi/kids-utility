@@ -18,6 +18,7 @@ import profileReducer, {
 import {
   COMPANIONS,
   CONSTRUCTION_FLEET,
+  FUN_CARS,
   getCompanionStage,
   HOUSE_CATALOGUE,
   VEHICLES,
@@ -36,6 +37,7 @@ import {
 } from '@features/adventures/engine/evaluators';
 import { MISSIONS as ISLAND_BUILDERS_MISSIONS } from '@features/mathIslands/content/missions';
 import {
+  advanceHousePoolStep,
   advancePlaygroundStep,
   createYardRuntime,
   performDump,
@@ -80,15 +82,43 @@ describe('Kids Utility v0.7.0 · Catalogue & Registry integrity', () => {
     }
   });
 
-  test('provides 14 distinct vehicles (8 construction machines, tractor shared) and 4 free companions', () => {
-    expect(VEHICLES).toHaveLength(14);
+  test('provides 26 distinct vehicles (8 construction, 6 transport, 12 Indian & fun cars) and 4 free companions', () => {
+    expect(VEHICLES).toHaveLength(26);
     expect(CONSTRUCTION_FLEET).toHaveLength(8);
+    expect(FUN_CARS).toHaveLength(12);
+    expect(FUN_CARS.map((c) => c.id)).toEqual(
+      expect.arrayContaining(['xuv700', 'honda-city', 'innova', 'thar', 'swift', 'nexon', 'monster-truck', 'police-car', 'fire-truck']),
+    );
     expect(VEHICLES.filter((v) => v.id === 'tractor')).toHaveLength(1);
     expect(COMPANIONS).toHaveLength(4);
     expect(getCompanionStage(0)).toBe(0);
     expect(getCompanionStage(5)).toBe(1);
     expect(getCompanionStage(15)).toBe(2);
     expect(HOUSE_CATALOGUE.length).toBeGreaterThanOrEqual(12);
+  });
+
+  test('guided 8-stage Town, House, Pipes, Electric, Cement, Tiles & Swimming Pool project', () => {
+    let save = createYardRuntime().save;
+    for (let i = 0; i < 3; i++) save = advanceHousePoolStep(save, { type: 'prep-plot' }).save;
+    expect(save.houseStage).toBe(1);
+    for (let i = 0; i < 3; i++) save = advanceHousePoolStep(save, { type: 'dig-foundation' }).save;
+    expect(save.houseStage).toBe(2);
+    for (let i = 0; i < 3; i++) save = advanceHousePoolStep(save, { type: 'lay-pipe' }).save;
+    expect(save.houseStage).toBe(3);
+    for (let i = 0; i < 3; i++) save = advanceHousePoolStep(save, { type: 'electric-work' }).save;
+    expect(save.houseStage).toBe(4);
+    save = advanceHousePoolStep(save, { type: 'pour-concrete' }).save;
+    expect(save.houseStage).toBe(5);
+    for (let i = 0; i < 6; i++) {
+      save = advanceHousePoolStep(save, { type: 'lay-tile', tileColor: '#34D399' }).save;
+    }
+    expect(save.houseStage).toBe(6);
+    expect(save.houseTileColor).toBe('#34D399');
+    save = advanceHousePoolStep(save, { type: 'build-house', roofColor: '#2563EB' }).save;
+    expect(save.houseStage).toBe(7);
+    expect(save.houseRoofColor).toBe('#2563EB');
+    save = advanceHousePoolStep(save, { type: 'fill-pool' }).save;
+    expect(save.houseStage).toBe(8);
   });
 });
 

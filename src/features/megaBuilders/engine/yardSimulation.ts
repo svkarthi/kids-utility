@@ -488,3 +488,160 @@ export function advancePlaygroundStep(
 
   return { save: next, stageCompleted: false, message: 'Keep building!' };
 }
+
+export const HOUSE_TILE_COLORS = [
+  { id: 'sky', label: 'Sky Blue', hex: '#38BDF8' },
+  { id: 'sand', label: 'Sunny Sand', hex: '#FDE047' },
+  { id: 'mint', label: 'Mint Mosaic', hex: '#34D399' },
+  { id: 'coral', label: 'Royal Coral', hex: '#FB7185' },
+] as const;
+
+export const HOUSE_ROOF_COLORS = [
+  { id: 'red', label: 'Red Roof', hex: '#EF4444' },
+  { id: 'blue', label: 'Blue Roof', hex: '#2563EB' },
+  { id: 'gold', label: 'Gold Roof', hex: '#F59E0B' },
+  { id: 'green', label: 'Green Roof', hex: '#16A34A' },
+] as const;
+
+/**
+ * Guided 3D Town, House & Swimming Pool Construction Project (8 stages):
+ * 0 -> 1: Site prep (3 JCB/Bulldozer passes)
+ * 1 -> 2: Dig pit & trench (3 JCB Rear Digger scoops)
+ * 2 -> 3: Pipe laying (3 water & drain pipes laid in the dug pit)
+ * 3 -> 4: Electric work (3 power lines & town street lamps wired)
+ * 4 -> 5: Cover with cement (Cement Mixer pours slab & covers pipes)
+ * 5 -> 6: Lay 6 floor & pool tiles with chosen color
+ * 6 -> 7: Lift house walls & roof with Crane (chosen roof color)
+ * 7 -> 8: Fill swimming pool with sparkling water & light up the 3D Town!
+ */
+export function advanceHousePoolStep(
+  save: ConstructionYardSave,
+  action:
+    | { type: 'prep-plot' }
+    | { type: 'dig-foundation' }
+    | { type: 'lay-pipe' }
+    | { type: 'electric-work' }
+    | { type: 'pour-concrete' }
+    | { type: 'lay-tile'; tileColor?: string }
+    | { type: 'build-house'; roofColor?: string; wallColor?: string }
+    | { type: 'fill-pool' },
+  now = new Date().toISOString(),
+): { save: ConstructionYardSave; message: string; stageCompleted: boolean } {
+  const stage = save.houseStage ?? 0;
+  const prep = save.housePrepPasses ?? 0;
+  const dig = save.houseDigScoops ?? 0;
+  const pipes = save.housePipesLaid ?? 0;
+  const electric = save.houseElectricDone ?? 0;
+  const tiles = save.houseTilesLaid ?? 0;
+
+  const next: ConstructionYardSave = {
+    ...save,
+    houseStage: stage,
+    housePrepPasses: prep,
+    houseDigScoops: dig,
+    housePipesLaid: pipes,
+    houseElectricDone: electric,
+    houseTilesLaid: tiles,
+    houseTileColor: save.houseTileColor ?? '#38BDF8',
+    houseWallColor: save.houseWallColor ?? '#FFFBEB',
+    houseRoofColor: save.houseRoofColor ?? '#EF4444',
+    updatedAt: now,
+  };
+
+  if (action.type === 'prep-plot' && stage === 0) {
+    next.housePrepPasses = Math.min(3, prep + 1);
+    const done = next.housePrepPasses >= 3;
+    if (done) next.houseStage = 1;
+    return {
+      save: next,
+      stageCompleted: done,
+      message: done
+        ? 'Plot cleared! Now dig the pit & pipe trench with the JCB.'
+        : `Cleared & leveled plot: ${next.housePrepPasses}/3`,
+    };
+  }
+
+  if (action.type === 'dig-foundation' && stage === 1) {
+    next.houseDigScoops = Math.min(3, dig + 1);
+    const done = next.houseDigScoops >= 3;
+    if (done) next.houseStage = 2;
+    return {
+      save: next,
+      stageCompleted: done,
+      message: done
+        ? 'Pit & trench dug! Now lay the water & drain pipes.'
+        : `Pit & trench dug: ${next.houseDigScoops}/3 scoops`,
+    };
+  }
+
+  if (action.type === 'lay-pipe' && stage === 2) {
+    next.housePipesLaid = Math.min(3, pipes + 1);
+    const done = next.housePipesLaid >= 3;
+    if (done) next.houseStage = 3;
+    return {
+      save: next,
+      stageCompleted: done,
+      message: done
+        ? 'All 3 pipes connected! Next: do the electric work & street lights.'
+        : `Pipes laid: ${next.housePipesLaid}/3`,
+    };
+  }
+
+  if (action.type === 'electric-work' && stage === 3) {
+    next.houseElectricDone = Math.min(3, electric + 1);
+    const done = next.houseElectricDone >= 3;
+    if (done) next.houseStage = 4;
+    return {
+      save: next,
+      stageCompleted: done,
+      message: done
+        ? 'Electric cables & town lamps wired! Now cover with cement.'
+        : `Electric work: ${next.houseElectricDone}/3`,
+    };
+  }
+
+  if (action.type === 'pour-concrete' && stage === 4) {
+    next.houseStage = 5;
+    return {
+      save: next,
+      stageCompleted: true,
+      message: 'Covered with cement & foundation poured! Now lay 6 tiles.',
+    };
+  }
+
+  if (action.type === 'lay-tile' && stage === 5) {
+    if (action.tileColor) next.houseTileColor = action.tileColor;
+    next.houseTilesLaid = Math.min(6, tiles + 1);
+    const done = next.houseTilesLaid >= 6;
+    if (done) next.houseStage = 6;
+    return {
+      save: next,
+      stageCompleted: done,
+      message: done
+        ? 'All 6 tiles laid! Use the Crane to lift the house walls & roof.'
+        : `Tiles laid: ${next.houseTilesLaid}/6`,
+    };
+  }
+
+  if (action.type === 'build-house' && stage === 6) {
+    if (action.roofColor) next.houseRoofColor = action.roofColor;
+    if (action.wallColor) next.houseWallColor = action.wallColor;
+    next.houseStage = 7;
+    return {
+      save: next,
+      stageCompleted: true,
+      message: 'House walls & roof built! Now fill the swimming pool with water!',
+    };
+  }
+
+  if (action.type === 'fill-pool' && stage === 7) {
+    next.houseStage = 8;
+    return {
+      save: next,
+      stageCompleted: true,
+      message: 'Splash! Your 3D House, Swimming Pool & Town are complete!',
+    };
+  }
+
+  return { save: next, stageCompleted: false, message: 'Keep building your town, house & pool!' };
+}

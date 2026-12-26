@@ -12,9 +12,21 @@ export type VehicleId =
   | 'motorcycle'
   | 'boat'
   | 'helicopter'
-  | 'spaceship';
+  | 'spaceship'
+  | 'sports-car'
+  | 'monster-truck'
+  | 'police-car'
+  | 'fire-truck'
+  | 'school-bus'
+  | 'ice-cream-truck'
+  | 'xuv700'
+  | 'honda-city'
+  | 'innova'
+  | 'thar'
+  | 'swift'
+  | 'nexon';
 
-export type VehicleCategory = 'construction' | 'transport';
+export type VehicleCategory = 'construction' | 'transport' | 'cars';
 
 export type VehicleDefinition = {
   id: VehicleId;
@@ -249,6 +261,186 @@ export const VEHICLES: VehicleDefinition[] = [
     maxSpeed: 9.0,
     bucketCapacity: 0,
   },
+  {
+    id: 'sports-car',
+    name: 'Turbo Sports Car',
+    tamilName: 'வேக விளையாட்டு கார்',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#EF4444',
+    toolSummary: 'Low-slung turbo racer with rear spoiler and fast boost',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 9.5,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'monster-truck',
+    name: 'Monster Truck',
+    tamilName: 'மான்ஸ்டர் லாரி',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#7C3AED',
+    toolSummary: 'Giant lifted chunky wheels that roll right over dirt mounds',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.2,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'police-car',
+    name: 'Police Cruiser',
+    tamilName: 'காவல் கார்',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#1D4ED8',
+    toolSummary: 'Flashing red and blue roof lights with patrol siren',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.8,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'fire-truck',
+    name: 'Fire Truck',
+    tamilName: 'தீயணைப்பு வண்டி',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#DC2626',
+    toolSummary: 'Bright red rescue truck with extending roof ladder',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 7.8,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'school-bus',
+    name: 'School Bus',
+    tamilName: 'பள்ளிப் பேருந்து',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#FACC15',
+    toolSummary: 'Classic yellow bus for picking up friends around the yard',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 6.8,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'ice-cream-truck',
+    name: 'Ice Cream Truck',
+    tamilName: 'ஐஸ்கிரீம் வண்டி',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#F472B6',
+    toolSummary: 'Pastel treat van with a giant roof cone and happy chime',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 6.8,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'xuv700',
+    name: 'XUV 700',
+    tamilName: 'எக்ஸ்யூவி 700',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#1E3A8A',
+    toolSummary: 'Bold family SUV with sunroof and smooth highway power',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.8,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'honda-city',
+    name: 'Honda City',
+    tamilName: 'ஹோண்டா சிட்டி',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#DC2626',
+    toolSummary: 'Sleek city sedan built for smooth town roads',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.6,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'innova',
+    name: 'Innova',
+    tamilName: 'இன்னோவா',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#94A3B8',
+    toolSummary: 'Spacious family cruiser for road trips around the town',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.2,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'thar',
+    name: 'Thar 4x4',
+    tamilName: 'தார் 4x4',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#111827',
+    toolSummary: 'Rugged off-road 4x4 jeep with chunky tires and spare wheel',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.4,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'swift',
+    name: 'Swift',
+    tamilName: 'ஸ்விஃப்ட்',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#2563EB',
+    toolSummary: 'Zippy hatchback that turns fast through town streets',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.5,
+    bucketCapacity: 0,
+  },
+  {
+    id: 'nexon',
+    name: 'Nexon EV',
+    tamilName: 'நெக்ஸான் ஈவி',
+    category: 'cars',
+    inConstructionFleet: false,
+    inGarageTransport: true,
+    cost: 0,
+    freeInYard: true,
+    defaultColor: '#0D9488',
+    toolSummary: 'Quiet electric SUV with instant zoom',
+    firstUseAdventure: 'mega-builders',
+    maxSpeed: 8.7,
+    bucketCapacity: 0,
+  },
 ];
 
 export const VEHICLE_BY_ID: Record<VehicleId, VehicleDefinition> = VEHICLES.reduce(
@@ -260,6 +452,7 @@ export const VEHICLE_BY_ID: Record<VehicleId, VehicleDefinition> = VEHICLES.redu
 );
 
 export const CONSTRUCTION_FLEET = VEHICLES.filter((v) => v.inConstructionFleet);
+export const FUN_CARS = VEHICLES.filter((v) => v.category === 'cars');
 
 export type CompanionId = 'puppy' | 'dinosaur' | 'dragon' | 'robot';
 

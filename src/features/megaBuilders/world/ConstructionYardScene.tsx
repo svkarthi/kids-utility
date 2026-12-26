@@ -161,34 +161,295 @@ export function ConstructionYardScene({
         </group>
       ) : null}
 
-      {/* Articulated Active Construction Machine (JCB-style Backhoe / Fleet) */}
-      <group position={[pose.x, 0.45, pose.z]} rotation={[0, pose.yaw, 0]}>
+      {/* Surrounding 3D Mini-Town (houses, trees, water tower & street lights that glow after electric work!) */}
+      <group position={[0, 0, -10.8]}>
+        {/* Town paved road */}
+        <mesh position={[0, -0.1, 1.2]}>
+          <boxGeometry args={[22, 0.14, 2.2]} />
+          <meshStandardMaterial color="#475569" roughness={0.9} />
+        </mesh>
+        {/* Town Houses */}
+        {[
+          { x: -6.5, wall: '#FEF3C7', roof: '#EF4444' },
+          { x: -2.0, wall: '#DBEAFE', roof: '#2563EB' },
+          { x: 2.5, wall: '#DCFCE7', roof: '#16A34A' },
+          { x: 7.0, wall: '#FCE7F3', roof: '#DB2777' },
+        ].map((th, i) => (
+          <group key={i} position={[th.x, 0.9, -1.6]}>
+            <mesh>
+              <boxGeometry args={[2.6, 1.8, 2.2]} />
+              <meshStandardMaterial color={th.wall} />
+            </mesh>
+            <mesh position={[0, 1.25, 0]}>
+              <boxGeometry args={[2.9, 0.7, 2.5]} />
+              <meshStandardMaterial color={th.roof} />
+            </mesh>
+            {/* Glowing window once electric work is done */}
+            <mesh position={[0, 0.1, 1.12]}>
+              <boxGeometry args={[0.85, 0.65, 0.08]} />
+              <meshStandardMaterial
+                color={(save.houseStage ?? 0) >= 4 ? '#FEF08A' : '#334155'}
+                emissive={(save.houseStage ?? 0) >= 4 ? '#FACC15' : '#000000'}
+                emissiveIntensity={(save.houseStage ?? 0) >= 4 ? 0.8 : 0}
+              />
+            </mesh>
+          </group>
+        ))}
+        {/* Town Street Lamps (light up when electric work stage >= 4!) */}
+        {[-4.5, 0.2, 4.8].map((lx, i) => {
+          const lit = (save.houseStage ?? 0) >= 4 || (save.houseElectricDone ?? 0) > i;
+          return (
+            <group key={i} position={[lx, 0, 0.2]}>
+              <mesh position={[0, 1.5, 0]}>
+                <boxGeometry args={[0.16, 3.0, 0.16]} />
+                <meshStandardMaterial color="#334155" />
+              </mesh>
+              <mesh position={[0, 3.05, 0.2]}>
+                <boxGeometry args={[0.45, 0.25, 0.45]} />
+                <meshStandardMaterial
+                  color={lit ? '#FEF08A' : '#94A3B8'}
+                  emissive={lit ? '#FACC15' : '#000000'}
+                  emissiveIntensity={lit ? 1.1 : 0}
+                />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+
+      {/* Live 3D House, Pipe Trench, Electric Work, Cement Slab, Tiles & Swimming Pool Build Site */}
+      <group position={[5.2, 0.25, 4.6]}>
+        {/* Stage 0..1: Plot markers & cleared ground */}
+        <mesh position={[0, -0.05, 0]}>
+          <boxGeometry args={[4.4, 0.18, 4.2]} />
+          <meshStandardMaterial color={(save.houseStage ?? 0) >= 1 ? '#D6D3D1' : '#A16207'} />
+        </mesh>
+
+        {/* Stage 2+: Dug pit / trench */}
+        {(save.houseStage ?? 0) >= 2 || (save.houseDigScoops ?? 0) > 0 ? (
+          <mesh position={[0, 0.02, 0.8]}>
+            <boxGeometry args={[3.4, 0.16, 1.8]} />
+            <meshStandardMaterial color="#451A03" />
+          </mesh>
+        ) : null}
+
+        {/* Stage 2..4: Underground water & drain pipes laid in the trench */}
+        {((save.housePipesLaid ?? 0) > 0 || (save.houseStage ?? 0) >= 3) && (save.houseStage ?? 0) < 5 ? (
+          <>
+            {Array.from({ length: Math.min(3, (save.houseStage ?? 0) >= 3 ? 3 : (save.housePipesLaid ?? 0)) }).map(
+              (_, i) => (
+                <mesh key={`pipe-${i}`} position={[-0.9 + i * 0.9, 0.18, 0.8]}>
+                  <boxGeometry args={[0.28, 0.28, 1.6]} />
+                  <meshStandardMaterial color={i === 1 ? '#F97316' : '#0284C7'} />
+                </mesh>
+              ),
+            )}
+          </>
+        ) : null}
+
+        {/* Stage 3+: Electric conduit & site power pole */}
+        {(save.houseElectricDone ?? 0) > 0 || (save.houseStage ?? 0) >= 4 ? (
+          <group position={[-2.0, 0, -1.6]}>
+            <mesh position={[0, 1.2, 0]}>
+              <boxGeometry args={[0.16, 2.4, 0.16]} />
+              <meshStandardMaterial color="#1E293B" />
+            </mesh>
+            <mesh position={[0, 2.4, 0]}>
+              <boxGeometry args={[0.42, 0.28, 0.42]} />
+              <meshStandardMaterial
+                color="#FEF08A"
+                emissive="#FACC15"
+                emissiveIntensity={1.0}
+              />
+            </mesh>
+          </group>
+        ) : null}
+
+        {/* Stage 5+: Cement slab covering pipes & pool shell */}
+        {(save.houseStage ?? 0) >= 5 ? (
+          <mesh position={[0, 0.12, 0]}>
+            <boxGeometry args={[4.2, 0.24, 4.0]} />
+            <meshStandardMaterial color="#94A3B8" roughness={0.85} />
+          </mesh>
+        ) : null}
+
+        {/* Stage 5..8: Laid Floor & Pool Tiles (appear 1..6 in chosen color!) */}
+        {(save.houseTilesLaid ?? 0) > 0 || (save.houseStage ?? 0) >= 6 ? (
+          <>
+            {Array.from({
+              length: Math.min(6, (save.houseStage ?? 0) >= 6 ? 6 : (save.houseTilesLaid ?? 0)),
+            }).map((_, i) => (
+              <mesh
+                key={`tile-${i}`}
+                position={[-1.2 + (i % 3) * 1.2, 0.28, 0.4 + Math.floor(i / 3) * 1.1]}
+              >
+                <boxGeometry args={[1.08, 0.08, 0.98]} />
+                <meshStandardMaterial color={save.houseTileColor ?? '#38BDF8'} roughness={0.35} />
+              </mesh>
+            ))}
+          </>
+        ) : null}
+
+        {/* Stage 7+: Built 3D House (walls, door, windows, roof) */}
+        {(save.houseStage ?? 0) >= 7 ? (
+          <group position={[0, 1.15, -1.0]}>
+            <mesh>
+              <boxGeometry args={[3.4, 1.8, 1.8]} />
+              <meshStandardMaterial color={save.houseWallColor ?? '#FFFBEB'} />
+            </mesh>
+            <mesh position={[0, 1.25, 0]}>
+              <boxGeometry args={[3.7, 0.72, 2.1]} />
+              <meshStandardMaterial color={save.houseRoofColor ?? '#EF4444'} />
+            </mesh>
+            {/* Front Door */}
+            <mesh position={[0, -0.35, 0.92]}>
+              <boxGeometry args={[0.62, 1.1, 0.08]} />
+              <meshStandardMaterial color="#92400E" />
+            </mesh>
+            {/* Glowing Windows */}
+            <mesh position={[-1.05, 0.15, 0.92]}>
+              <boxGeometry args={[0.65, 0.55, 0.08]} />
+              <meshStandardMaterial color="#FEF08A" emissive="#FACC15" emissiveIntensity={0.65} />
+            </mesh>
+            <mesh position={[1.05, 0.15, 0.92]}>
+              <boxGeometry args={[0.65, 0.55, 0.08]} />
+              <meshStandardMaterial color="#FEF08A" emissive="#FACC15" emissiveIntensity={0.65} />
+            </mesh>
+          </group>
+        ) : null}
+
+        {/* Stage 8: Sparkling Blue Swimming Pool Water + Ladder! */}
+        {(save.houseStage ?? 0) >= 8 ? (
+          <group position={[0, 0.34, 1.0]}>
+            <mesh>
+              <boxGeometry args={[3.4, 0.18, 1.75]} />
+              <meshStandardMaterial
+                color="#0EA5E9"
+                emissive="#0284C7"
+                emissiveIntensity={0.35}
+                roughness={0.15}
+              />
+            </mesh>
+            {/* Yellow pool ladder */}
+            <mesh position={[1.4, 0.35, -0.5]}>
+              <boxGeometry args={[0.12, 0.7, 0.45]} />
+              <meshStandardMaterial color="#FACC15" />
+            </mesh>
+          </group>
+        ) : null}
+      </group>
+
+      {/* Active Drivable Vehicle (JCB Backhoe, Construction Machines, or Roblox-Style Cars!) */}
+      <group
+        position={[pose.x, save.activeVehicleId === 'monster-truck' ? 0.78 : 0.45, pose.z]}
+        rotation={[0, pose.yaw, 0]}
+      >
         {/* Chassis */}
         <mesh position={[0, 0.35, 0]}>
-          <boxGeometry args={[1.5, 0.65, 2.3]} />
-          <meshStandardMaterial color={bodyColor} roughness={0.6} />
+          <boxGeometry
+            args={
+              save.activeVehicleId === 'sports-car'
+                ? [1.55, 0.45, 2.55]
+                : save.activeVehicleId === 'school-bus' || save.activeVehicleId === 'fire-truck'
+                  ? [1.6, 0.95, 3.1]
+                  : [1.5, 0.65, 2.3]
+            }
+          />
+          <meshStandardMaterial color={bodyColor} roughness={0.5} />
         </mesh>
-        {/* Operator Cabin */}
-        <mesh position={[0, 1.05, -0.1]}>
-          <boxGeometry args={[1.25, 0.95, 1.2]} />
-          <meshStandardMaterial color="#1E293B" roughness={0.35} />
+
+        {/* Cabin / Roof */}
+        <mesh position={[0, save.activeVehicleId === 'sports-car' ? 0.78 : 1.05, -0.1]}>
+          <boxGeometry
+            args={
+              save.activeVehicleId === 'sports-car'
+                ? [1.3, 0.48, 1.25]
+                : save.activeVehicleId === 'school-bus'
+                  ? [1.52, 0.75, 2.7]
+                  : [1.25, 0.95, 1.2]
+            }
+          />
+          <meshStandardMaterial color="#1E293B" roughness={0.3} />
         </mesh>
-        <mesh position={[0, 1.56, -0.1]}>
-          <boxGeometry args={[1.38, 0.14, 1.32]} />
+        <mesh position={[0, save.activeVehicleId === 'sports-car' ? 1.06 : 1.56, -0.1]}>
+          <boxGeometry
+            args={
+              save.activeVehicleId === 'school-bus'
+                ? [1.56, 0.16, 2.8]
+                : [1.38, 0.14, 1.32]
+            }
+          />
           <meshStandardMaterial color={bodyColor} />
         </mesh>
-        {/* Wheels */}
-        {[
-          [-0.82, 0.1, 0.78],
-          [0.82, 0.1, 0.78],
-          [-0.82, 0.16, -0.78],
-          [0.82, 0.16, -0.78],
-        ].map(([wx, wy, wz], i) => (
-          <mesh key={i} position={[wx, wy, wz]}>
-            <boxGeometry args={[0.32, i >= 2 ? 0.82 : 0.64, i >= 2 ? 0.82 : 0.64]} />
+
+        {/* Sports Car Rear Spoiler */}
+        {save.activeVehicleId === 'sports-car' ? (
+          <mesh position={[0, 0.85, -1.18]}>
+            <boxGeometry args={[1.5, 0.12, 0.32]} />
             <meshStandardMaterial color="#0F172A" />
           </mesh>
-        ))}
+        ) : null}
+
+        {/* Police Cruiser Red/Blue Lightbar */}
+        {save.activeVehicleId === 'police-car' ? (
+          <>
+            <mesh position={[-0.35, 1.72, -0.1]}>
+              <boxGeometry args={[0.45, 0.2, 0.3]} />
+              <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={1.2} />
+            </mesh>
+            <mesh position={[0.35, 1.72, -0.1]}>
+              <boxGeometry args={[0.45, 0.2, 0.3]} />
+              <meshStandardMaterial color="#3B82F6" emissive="#3B82F6" emissiveIntensity={1.2} />
+            </mesh>
+          </>
+        ) : null}
+
+        {/* Fire Truck Roof Ladder */}
+        {save.activeVehicleId === 'fire-truck' ? (
+          <mesh position={[0, 1.72, -0.35]}>
+            <boxGeometry args={[0.55, 0.2, 2.4]} />
+            <meshStandardMaterial color="#F8FAFC" />
+          </mesh>
+        ) : null}
+
+        {/* Ice Cream Truck Giant Roof Cone */}
+        {save.activeVehicleId === 'ice-cream-truck' ? (
+          <group position={[0, 1.95, -0.1]}>
+            <mesh position={[0, 0, 0]}>
+              <boxGeometry args={[0.5, 0.55, 0.5]} />
+              <meshStandardMaterial color="#FDE68A" />
+            </mesh>
+            <mesh position={[0, 0.42, 0]}>
+              <boxGeometry args={[0.68, 0.48, 0.68]} />
+              <meshStandardMaterial color="#F472B6" />
+            </mesh>
+          </group>
+        ) : null}
+
+        {/* Cement Mixer Drum */}
+        {save.activeVehicleId === 'concrete-mixer' ? (
+          <mesh position={[0, 1.15, -0.75]} rotation={[0.35, 0, 0]}>
+            <boxGeometry args={[1.15, 1.05, 1.45]} />
+            <meshStandardMaterial color="#CBD5E1" />
+          </mesh>
+        ) : null}
+
+        {/* Wheels (Monster Truck gets giant chunky wheels!) */}
+        {[
+          [-0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.1, 0.82],
+          [0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.1, 0.82],
+          [-0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.16, -0.82],
+          [0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.16, -0.82],
+        ].map(([wx, wy, wz], i) => {
+          const isMonster = save.activeVehicleId === 'monster-truck';
+          const wheelSize = isMonster ? 1.12 : i >= 2 ? 0.82 : 0.64;
+          return (
+            <mesh key={i} position={[wx, wy, wz]}>
+              <boxGeometry args={[isMonster ? 0.48 : 0.32, wheelSize, wheelSize]} />
+              <meshStandardMaterial color="#0F172A" />
+            </mesh>
+          );
+        })}
 
         {/* Headlights */}
         <mesh position={[-0.45, 0.5, 1.18]}>
@@ -208,63 +469,68 @@ export function ConstructionYardScene({
           />
         </mesh>
 
-        {/* Articulated Front Loader Arm + Shovel */}
-        <group position={[0, 0.5, 1.1]} rotation={[-pose.frontArmAngle, 0, 0]}>
-          <mesh position={[-0.65, 0.05, 0.65]}>
-            <boxGeometry args={[0.16, 0.16, 1.35]} />
-            <meshStandardMaterial color="#334155" />
-          </mesh>
-          <mesh position={[0.65, 0.05, 0.65]}>
-            <boxGeometry args={[0.16, 0.16, 1.35]} />
-            <meshStandardMaterial color="#334155" />
-          </mesh>
-          <group position={[0, 0.05, 1.35]} rotation={[pose.frontBucketAngle, 0, 0]}>
-            <mesh>
-              <boxGeometry args={[1.65, 0.52, 0.65]} />
-              <meshStandardMaterial color="#475569" />
-            </mesh>
-            {save.bucketSoil > 0 ? (
-              <mesh position={[0, 0.24, 0]}>
-                <boxGeometry args={[1.4, 0.25 + save.bucketSoil * 0.06, 0.5]} />
-                <meshStandardMaterial color="#FDE047" />
+        {/* JCB Backhoe / Construction Front Shovel & Rear Digging Arm (only on construction machines!) */}
+        {VEHICLE_BY_ID[save.activeVehicleId]?.inConstructionFleet ? (
+          <>
+            {/* Articulated Front Loader Arm + Shovel */}
+            <group position={[0, 0.5, 1.1]} rotation={[-pose.frontArmAngle, 0, 0]}>
+              <mesh position={[-0.65, 0.05, 0.65]}>
+                <boxGeometry args={[0.16, 0.16, 1.35]} />
+                <meshStandardMaterial color="#334155" />
               </mesh>
-            ) : null}
-          </group>
-        </group>
-
-        {/* Articulated Rear Digging Arm (Boom + Dipper + Rear Bucket + Stabilizers) */}
-        <group position={[0, 0.45, -1.2]} rotation={[0, pose.rearSwingAngle, 0]}>
-          {pose.stabilizersDown ? (
-            <>
-              <mesh position={[-1.1, -0.35, 0]}>
-                <boxGeometry args={[0.24, 0.85, 0.24]} />
-                <meshStandardMaterial color="#DC2626" />
+              <mesh position={[0.65, 0.05, 0.65]}>
+                <boxGeometry args={[0.16, 0.16, 1.35]} />
+                <meshStandardMaterial color="#334155" />
               </mesh>
-              <mesh position={[1.1, -0.35, 0]}>
-                <boxGeometry args={[0.24, 0.85, 0.24]} />
-                <meshStandardMaterial color="#DC2626" />
-              </mesh>
-            </>
-          ) : null}
-          <group rotation={[pose.rearBoomAngle, 0, 0]}>
-            <mesh position={[0, 0.45, -0.55]}>
-              <boxGeometry args={[0.24, 0.24, 1.35]} />
-              <meshStandardMaterial color="#1E293B" />
-            </mesh>
-            <group position={[0, 0.55, -1.2]} rotation={[pose.rearDipperAngle, 0, 0]}>
-              <mesh position={[0, -0.45, -0.2]}>
-                <boxGeometry args={[0.2, 1.1, 0.2]} />
-                <meshStandardMaterial color="#F59E0B" />
-              </mesh>
-              <group position={[0, -1.0, -0.25]} rotation={[pose.rearBucketAngle, 0, 0]}>
+              <group position={[0, 0.05, 1.35]} rotation={[pose.frontBucketAngle, 0, 0]}>
                 <mesh>
-                  <boxGeometry args={[0.55, 0.45, 0.55]} />
-                  <meshStandardMaterial color="#334155" />
+                  <boxGeometry args={[1.65, 0.52, 0.65]} />
+                  <meshStandardMaterial color="#475569" />
                 </mesh>
+                {save.bucketSoil > 0 ? (
+                  <mesh position={[0, 0.24, 0]}>
+                    <boxGeometry args={[1.4, 0.25 + save.bucketSoil * 0.06, 0.5]} />
+                    <meshStandardMaterial color="#FDE047" />
+                  </mesh>
+                ) : null}
               </group>
             </group>
-          </group>
-        </group>
+
+            {/* Articulated Rear Digging Arm (Boom + Dipper + Rear Bucket + Stabilizers) */}
+            <group position={[0, 0.45, -1.2]} rotation={[0, pose.rearSwingAngle, 0]}>
+              {pose.stabilizersDown ? (
+                <>
+                  <mesh position={[-1.1, -0.35, 0]}>
+                    <boxGeometry args={[0.24, 0.85, 0.24]} />
+                    <meshStandardMaterial color="#DC2626" />
+                  </mesh>
+                  <mesh position={[1.1, -0.35, 0]}>
+                    <boxGeometry args={[0.24, 0.85, 0.24]} />
+                    <meshStandardMaterial color="#DC2626" />
+                  </mesh>
+                </>
+              ) : null}
+              <group rotation={[pose.rearBoomAngle, 0, 0]}>
+                <mesh position={[0, 0.45, -0.55]}>
+                  <boxGeometry args={[0.24, 0.24, 1.35]} />
+                  <meshStandardMaterial color="#1E293B" />
+                </mesh>
+                <group position={[0, 0.55, -1.2]} rotation={[pose.rearDipperAngle, 0, 0]}>
+                  <mesh position={[0, -0.45, -0.2]}>
+                    <boxGeometry args={[0.2, 1.1, 0.2]} />
+                    <meshStandardMaterial color="#F59E0B" />
+                  </mesh>
+                  <group position={[0, -1.0, -0.25]} rotation={[pose.rearBucketAngle, 0, 0]}>
+                    <mesh>
+                      <boxGeometry args={[0.55, 0.45, 0.55]} />
+                      <meshStandardMaterial color="#334155" />
+                    </mesh>
+                  </group>
+                </group>
+              </group>
+            </group>
+          </>
+        ) : null}
       </group>
     </>
   );

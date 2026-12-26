@@ -107,6 +107,16 @@ export type ConstructionYardSave = {
   playgroundTruck1Scoops: number;
   playgroundTruck2Scoops: number;
   playgroundTrophyEarned: boolean;
+  /** Guided 3D Town, House, Pipes, Electric & Swimming Pool project (0..8). */
+  houseStage?: number;
+  housePrepPasses?: number;
+  houseDigScoops?: number;
+  housePipesLaid?: number;
+  houseElectricDone?: number;
+  houseTilesLaid?: number;
+  houseTileColor?: string;
+  houseWallColor?: string;
+  houseRoofColor?: string;
   updatedAt: string;
 };
 

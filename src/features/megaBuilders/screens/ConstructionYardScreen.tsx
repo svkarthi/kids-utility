@@ -10,15 +10,18 @@ import { t } from '@core/i18n';
 import { returnToHome } from '@core/navigation/navigationHelpers';
 import type { RootStackParamList } from '@core/navigation/types';
 import { saveConstructionYard } from '@core/profiles/profileSlice';
-import { CONSTRUCTION_FLEET, type VehicleId } from '@core/rewards/catalogue';
+import { CONSTRUCTION_FLEET, FUN_CARS, type VehicleId } from '@core/rewards/catalogue';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing } from '@core/theme';
 import { playSfx } from '@features/mathIslands/audio/sfx';
 
 import {
   adjustBackhoeJoint,
+  advanceHousePoolStep,
   advancePlaygroundStep,
   createYardRuntime,
+  HOUSE_ROOF_COLORS,
+  HOUSE_TILE_COLORS,
   performDump,
   performMachineSpecialTool,
   performScoop,
@@ -52,8 +55,15 @@ export default function ConstructionYardScreen({
     createYardRuntime(profile.constructionYards[siteId], siteId),
   );
   const [fleetOpen, setFleetOpen] = useState(false);
+  const [fleetTab, setFleetTab] = useState<'machines' | 'cars'>('machines');
   const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [playgroundMsg, setPlaygroundMsg] = useState('Clear 5 rocks to start your playground!');
+  const [houseOpen, setHouseOpen] = useState(false);
+  const [houseMsg, setHouseMsg] = useState(
+    'Use the JCB to clear the plot, dig a pit, lay pipes, wire electric lights, pour cement, lay tiles, and build your House & Swimming Pool!',
+  );
+  const [pickedTileColor, setPickedTileColor] = useState('#38BDF8');
+  const [pickedRoofColor, setPickedRoofColor] = useState('#EF4444');
 
   const commitYard = useCallback(
     (next: YardRuntimeState) => {
@@ -113,6 +123,15 @@ export default function ConstructionYardScreen({
     commitYard({ ...runtime, save: res.save, lastMessage: res.message });
   };
 
+  const handleHouseAction = (
+    action: Parameters<typeof advanceHousePoolStep>[1],
+  ) => {
+    const res = advanceHousePoolStep(runtime.save, action);
+    playSfx(res.stageCompleted ? 'fanfare' : 'snap', settings.soundEnabled);
+    setHouseMsg(res.message);
+    commitYard({ ...runtime, save: res.save, lastMessage: res.message });
+  };
+
   const activeCustomColor =
     profile.vehicleCustomizations[runtime.save.activeVehicleId]?.colorHex;
 
@@ -151,9 +170,21 @@ export default function ConstructionYardScreen({
             onPress={() => setFleetOpen(true)}
             style={styles.pill}
           >
-            <MaterialCommunityIcons name="excavator" size={22} color="#B45309" />
+            <MaterialCommunityIcons name="car-multiple" size={22} color="#B45309" />
             <AppText size={13} bold color="#0F172A">
-              8 Machines
+              Cars & JCB
+            </AppText>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            testID="yard-house-pool-button"
+            onPress={() => setHouseOpen(true)}
+            style={[styles.pill, { backgroundColor: '#E0F2FE' }]}
+          >
+            <MaterialCommunityIcons name="home-city-outline" size={20} color="#0369A1" />
+            <AppText size={13} bold color="#0C4A6E">
+              House & Pool
             </AppText>
           </Pressable>
 
@@ -376,15 +407,35 @@ export default function ConstructionYardScreen({
         </View>
       </SafeAreaView>
 
-      {/* 8-Machine Fleet Switcher Modal */}
+      {/* Cars & Construction Fleet Switcher Modal */}
       <Modal visible={fleetOpen} transparent animationType="fade" onRequestClose={() => setFleetOpen(false)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <AppText size={20} bold color="#0F172A">
-              Choose Construction Machine (Free)
+              Choose Vehicle (All Free!)
             </AppText>
+            <View style={styles.modeRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setFleetTab('machines')}
+                style={[styles.modeBtn, fleetTab === 'machines' && styles.modeBtnActive]}
+              >
+                <AppText size={13} bold color={fleetTab === 'machines' ? '#FFFFFF' : '#0F172A'}>
+                  🚜 8 JCB & Machines
+                </AppText>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setFleetTab('cars')}
+                style={[styles.modeBtn, fleetTab === 'cars' && styles.modeBtnActive]}
+              >
+                <AppText size={13} bold color={fleetTab === 'cars' ? '#FFFFFF' : '#0F172A'}>
+                  🚗 Indian Cars & Rides
+                </AppText>
+              </Pressable>
+            </View>
             <ScrollView contentContainerStyle={styles.fleetGrid}>
-              {CONSTRUCTION_FLEET.map((v) => {
+              {(fleetTab === 'machines' ? CONSTRUCTION_FLEET : FUN_CARS).map((v) => {
                 const active = runtime.save.activeVehicleId === v.id;
                 return (
                   <Pressable
@@ -410,6 +461,120 @@ export default function ConstructionYardScreen({
               })}
             </ScrollView>
             <BigButton label="Close" variant="secondary" onPress={() => setFleetOpen(false)} />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Guided 8-Stage Build House, Pipes, Electric, Cement, Tiles & Swimming Pool Modal */}
+      <Modal visible={houseOpen} transparent animationType="fade" onRequestClose={() => setHouseOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <AppText size={20} bold color="#0F172A">
+              Build Town, House & Pool (Stage {Math.min(8, (runtime.save.houseStage ?? 0) + 1)}/8)
+            </AppText>
+            <AppText size={14} color="#334155">
+              {houseMsg}
+            </AppText>
+
+            {(runtime.save.houseStage ?? 0) === 0 ? (
+              <BigButton
+                label={`JCB Site Prep (${runtime.save.housePrepPasses ?? 0}/3)`}
+                icon="bulldozer"
+                onPress={() => handleHouseAction({ type: 'prep-plot' })}
+              />
+            ) : (runtime.save.houseStage ?? 0) === 1 ? (
+              <BigButton
+                label={`Dig Pit & Trench (${runtime.save.houseDigScoops ?? 0}/3)`}
+                icon="shovel"
+                onPress={() => handleHouseAction({ type: 'dig-foundation' })}
+              />
+            ) : (runtime.save.houseStage ?? 0) === 2 ? (
+              <BigButton
+                label={`Lay Water & Drain Pipe (${runtime.save.housePipesLaid ?? 0}/3)`}
+                icon="pipe"
+                onPress={() => handleHouseAction({ type: 'lay-pipe' })}
+              />
+            ) : (runtime.save.houseStage ?? 0) === 3 ? (
+              <BigButton
+                label={`Electric Work & Town Lights (${runtime.save.houseElectricDone ?? 0}/3)`}
+                icon="flash"
+                onPress={() => handleHouseAction({ type: 'electric-work' })}
+              />
+            ) : (runtime.save.houseStage ?? 0) === 4 ? (
+              <BigButton
+                label="Cover Pipes & Slab with Cement"
+                icon="truck-delivery"
+                onPress={() => handleHouseAction({ type: 'pour-concrete' })}
+              />
+            ) : (runtime.save.houseStage ?? 0) === 5 ? (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {HOUSE_TILE_COLORS.map((tc) => (
+                    <Pressable
+                      key={tc.id}
+                      onPress={() => setPickedTileColor(tc.hex)}
+                      style={[
+                        styles.utilPill,
+                        {
+                          backgroundColor: tc.hex,
+                          borderWidth: pickedTileColor === tc.hex ? 3 : 1,
+                          borderColor: '#0F172A',
+                        },
+                      ]}
+                    >
+                      <AppText size={12} bold color="#0F172A">
+                        {tc.label}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+                <BigButton
+                  label={`Lay Floor & Pool Tile (${runtime.save.houseTilesLaid ?? 0}/6)`}
+                  icon="grid"
+                  onPress={() => handleHouseAction({ type: 'lay-tile', tileColor: pickedTileColor })}
+                />
+              </View>
+            ) : (runtime.save.houseStage ?? 0) === 6 ? (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {HOUSE_ROOF_COLORS.map((rc) => (
+                    <Pressable
+                      key={rc.id}
+                      onPress={() => setPickedRoofColor(rc.hex)}
+                      style={[
+                        styles.utilPill,
+                        {
+                          backgroundColor: rc.hex,
+                          borderWidth: pickedRoofColor === rc.hex ? 3 : 1,
+                          borderColor: '#0F172A',
+                        },
+                      ]}
+                    >
+                      <AppText size={12} bold color="#FFFFFF">
+                        {rc.label}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+                <BigButton
+                  label="Lift House Walls & Roof (Crane)"
+                  icon="home-plus"
+                  onPress={() => handleHouseAction({ type: 'build-house', roofColor: pickedRoofColor })}
+                />
+              </View>
+            ) : (runtime.save.houseStage ?? 0) === 7 ? (
+              <BigButton
+                label="Fill Swimming Pool with Water!"
+                icon="pool"
+                onPress={() => handleHouseAction({ type: 'fill-pool' })}
+              />
+            ) : (
+              <AppText size={16} bold color="#15803D">
+                🏠🏊 Town, House & Swimming Pool Complete! Drive your XUV 700, Honda City, Innova, or JCB around town!
+              </AppText>
+            )}
+
+            <BigButton label="Back to 3D Yard" variant="secondary" onPress={() => setHouseOpen(false)} />
           </View>
         </View>
       </Modal>
