@@ -3,7 +3,7 @@
     "name": "Kids Utility",
     "slug": "kids-utility",
     "scheme": "kidsutility",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "splash": {
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.svkarthi.kidsutility",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [],
       "adaptiveIcon": {
         "backgroundColor": "#14532D",
@@ -40,7 +40,14 @@
       "expo-font",
       "expo-status-bar",
       "expo-screen-orientation",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
       [
         "expo-image-picker",
         {
