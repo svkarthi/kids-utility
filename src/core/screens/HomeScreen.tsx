@@ -3,6 +3,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,7 +20,8 @@ import {
 import { AppText, Card, IconBadge, useBottomInset } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 import type { PluginRouteTarget, SubAppPlugin } from '../plugins/types';
-import { useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { PLAYER_PROFILES, setActiveProfile } from '../store/settingsSlice';
 import { MIN_CHILD_TOUCH_TARGET, radius, spacing, useTheme } from '../theme';
 
 type HomeScreenProps = {
@@ -29,6 +31,7 @@ type HomeScreenProps = {
 
 export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const dispatch = useAppDispatch();
   const { colors, isDark } = useTheme();
   const bottomInset = useBottomInset();
 
@@ -36,6 +39,8 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
   const mathIslands = useAppSelector((s) => s.mathIslands);
   const discovery = useAppSelector((s) => s.discovery);
   const rootState = useMemo(() => ({ settings, mathIslands, discovery }), [settings, mathIslands, discovery]);
+  const activeProfileId = settings.activeProfileId ?? 'younger';
+  const profilePhotos = settings.profilePhotoUris ?? { younger: null, elder: null };
 
   const [query, setQuery] = useState('');
 
@@ -61,6 +66,51 @@ export default function HomeScreen({ plugins = SUB_APPS }: HomeScreenProps) {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
     >
+      {/* Equal side-by-side explorer switcher for both kids */}
+      <View style={styles.profileRow}>
+        {PLAYER_PROFILES.map((profile) => {
+          const isActive = activeProfileId === profile.id;
+          const photoUri = profilePhotos[profile.id];
+          return (
+            <Pressable
+              key={profile.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={`Play as ${profile.label}`}
+              onPress={() => dispatch(setActiveProfile(profile.id))}
+              style={[
+                styles.profileCard,
+                {
+                  backgroundColor: isActive ? profile.bg : colors.card,
+                  borderColor: isActive ? profile.accent : colors.border,
+                  borderWidth: isActive ? 3 : 1,
+                },
+              ]}
+            >
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={[styles.profileAvatarImg, { borderColor: profile.accent }]} />
+              ) : (
+                <View style={[styles.profileAvatarBadge, { backgroundColor: profile.accent }]}>
+                  <MaterialCommunityIcons
+                    name={profile.id === 'younger' ? 'face-man-outline' : 'star-face'}
+                    size={26}
+                    color="#FFFFFF"
+                  />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <AppText size={15} bold color={isActive ? '#0F172A' : colors.text}>
+                  {profile.label}
+                </AppText>
+                <AppText size={12} semibold color={isActive ? profile.accent : colors.muted}>
+                  {isActive ? 'Playing now' : 'Tap to play'}
+                </AppText>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Welcome hero */}
       <Card variant="hero" style={styles.hero}>
         <AppText size={24} bold color={colors.heroText}>
@@ -335,5 +385,31 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  profileCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 70,
+    padding: spacing.sm,
+    borderRadius: radius.xl,
+  },
+  profileAvatarImg: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+  },
+  profileAvatarBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

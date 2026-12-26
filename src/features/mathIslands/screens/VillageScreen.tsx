@@ -175,7 +175,13 @@ export default function VillageScreen() {
     <View style={styles.root}>
       <MathIslandsCanvas
         paused={!isFocused || mapOpen || !miState.hasChosenAvatar}
-        avatar={miState.avatar}
+        avatar={{
+          ...miState.avatar,
+          photoUri:
+            settings.profilePhotoUris?.[settings.activeProfileId ?? 'younger'] ??
+            miState.avatar.photoUri ??
+            null,
+        }}
         chosenRoofColor={miState.chosenRoofColor}
         bridgeGaps={bridgeGaps}
         repairedLandmarks={miState.repairedLandmarks}

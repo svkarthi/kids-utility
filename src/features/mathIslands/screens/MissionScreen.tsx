@@ -473,7 +473,13 @@ export default function MissionScreen() {
     <View style={styles.root}>
       {/* Live 3D backdrop stays visible & animated during every puzzle */}
       <MathIslandsCanvas
-        avatar={miState.avatar}
+        avatar={{
+          ...miState.avatar,
+          photoUri:
+            settings.profilePhotoUris?.[settings.activeProfileId ?? 'younger'] ??
+            miState.avatar.photoUri ??
+            null,
+        }}
         chosenRoofColor={chosenRoof}
         bridgeGaps={bridgeGaps}
         repairedLandmarks={miState.repairedLandmarks}

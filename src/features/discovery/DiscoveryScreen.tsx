@@ -28,8 +28,9 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const book = useAppSelector(s => s.discovery[subject]);
-  const { reducedMotion, soundEnabled } = useAppSelector(s => s.settings);
+  const { reducedMotion, soundEnabled, activeProfileId, profilePhotoUris } = useAppSelector(s => s.settings);
   const avatar = useAppSelector(s => s.mathIslands.avatar);
+  const profilePhotoUri = profilePhotoUris?.[activeProfileId ?? 'younger'] ?? null;
   const graphics = useAppSelector(s => s.mathIslands.graphicsPreset);
   const inputRef = useRef(createWorldInputState());
   const focused = useIsFocused();
@@ -80,7 +81,7 @@ export default function DiscoveryScreen({ route, navigation }: NativeStackScreen
   const count = Object.keys(book.completed).length;
   return (
     <View style={{flex:1}}>
-      <MathIslandsCanvas paused={paused} inputRef={inputRef} avatar={avatar}
+      <MathIslandsCanvas paused={paused} inputRef={inputRef} avatar={{ ...avatar, photoUri: profilePhotoUri ?? avatar.photoUri ?? null }}
         chosenRoofColor={subject === 'Science' ? 'sun' : 'berry'} bridgeGaps={bridge}
         repairedLandmarks={[]} festivalUnlocked={false} rewards={[]} plotPlacements={[]}
         graphicsPreset={graphics} reducedMotion={reducedMotion} onNearbyChange={setNearby} />

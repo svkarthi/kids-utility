@@ -21,6 +21,8 @@ function buildState(completedMissions: RootState['mathIslands']['completedMissio
       soundEnabled: true,
       reducedMotion: false,
       locale: 'en',
+      activeProfileId: 'younger',
+      profilePhotoUris: { younger: null, elder: null },
     },
     discovery: initialBooks,
     mathIslands: mi,

@@ -17,7 +17,12 @@ import { selectParentSummary } from '@features/mathIslands/store/selectors';
 import { AppText, BigButton, Card, Chip, useBottomInset } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setSoundEnabled } from '../store/settingsSlice';
+import {
+  PLAYER_PROFILES,
+  setProfilePhotoUri,
+  setSoundEnabled,
+  type PlayerProfileId,
+} from '../store/settingsSlice';
 import { radius, spacing, useTheme } from '../theme';
 
 export default function ParentAreaScreen() {
@@ -27,12 +32,14 @@ export default function ParentAreaScreen() {
   const bottomInset = useBottomInset();
 
   const summary = useAppSelector(selectParentSummary);
-  const soundEnabled = useAppSelector((s) => s.settings.soundEnabled);
+  const settings = useAppSelector((s) => s.settings);
+  const soundEnabled = settings.soundEnabled;
+  const profilePhotos = settings.profilePhotoUris ?? { younger: null, elder: null };
   const miState = useAppSelector((s) => s.mathIslands);
   const storageEngine = miState.storageEngine;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
-  const handlePickAvatarPhoto = async () => {
+  const handlePickProfilePhoto = async (profileId: PlayerProfileId) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return;
@@ -52,25 +59,31 @@ export default function ParentAreaScreen() {
       if (Platform.OS === 'web' && asset.base64) {
         savedUri = `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}`;
       } else if (Platform.OS !== 'web' && FileSystem.documentDirectory) {
-        const dest = `${FileSystem.documentDirectory}explorer-photo-${Date.now()}.jpg`;
+        const dest = `${FileSystem.documentDirectory}explorer-${profileId}.jpg`;
         await FileSystem.copyAsync({ from: asset.uri, to: dest });
         savedUri = dest;
       }
 
-      const nextAvatar = { ...miState.avatar, photoUri: savedUri };
-      dispatch(setAvatarConfig(nextAvatar));
-      const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar, hasChosenAvatar: true };
-      await mathIslandsRepository.saveSnapshot(snap);
+      dispatch(setProfilePhotoUri({ profileId, uri: savedUri }));
+      if (miState.activeVisitId && settings.activeProfileId === profileId) {
+        const nextAvatar = { ...miState.avatar, photoUri: savedUri };
+        dispatch(setAvatarConfig(nextAvatar));
+        const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar, hasChosenAvatar: true };
+        await mathIslandsRepository.saveSnapshot(snap);
+      }
     } catch {
       // Keep existing avatar cleanly if photo picker fails or is cancelled
     }
   };
 
-  const handleRemoveAvatarPhoto = async () => {
-    const nextAvatar = { ...miState.avatar, photoUri: null };
-    dispatch(setAvatarConfig(nextAvatar));
-    const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar };
-    await mathIslandsRepository.saveSnapshot(snap);
+  const handleRemoveProfilePhoto = async (profileId: PlayerProfileId) => {
+    dispatch(setProfilePhotoUri({ profileId, uri: null }));
+    if (settings.activeProfileId === profileId) {
+      const nextAvatar = { ...miState.avatar, photoUri: null };
+      dispatch(setAvatarConfig(nextAvatar));
+      const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar };
+      await mathIslandsRepository.saveSnapshot(snap);
+    }
   };
 
   const handleConfirmReset = async () => {
@@ -212,40 +225,61 @@ export default function ParentAreaScreen() {
 
       <Card style={styles.section}>
         <AppText size={17} bold>
-          Explorer Photo Face (Family Use)
+          Explorer Photo Faces (Family Use)
         </AppText>
         <AppText size={13} color={colors.muted}>
-          Optionally place a local cropped photo on the 3D explorer’s face. Stored strictly on
-          this device only — never uploaded or synced.
+          Set a separate local cropped photo for each child. Both explorers have equal space on
+          Home and store photos strictly on this device only — never uploaded or synced.
         </AppText>
-        <View style={styles.photoRow}>
-          {miState.avatar.photoUri ? (
-            <Image
-              source={{ uri: miState.avatar.photoUri }}
-              style={[styles.photoPreview, { borderColor: colors.primary }]}
-            />
-          ) : (
-            <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <AppText size={12} semibold color={colors.muted}>
-                Default
-              </AppText>
-            </View>
-          )}
-          <View style={styles.photoActions}>
-            <BigButton
-              label={miState.avatar.photoUri ? 'Change Photo' : 'Pick Photo'}
-              icon="image-outline"
-              onPress={() => void handlePickAvatarPhoto()}
-            />
-            {miState.avatar.photoUri ? (
-              <BigButton
-                label="Remove Photo"
-                variant="secondary"
-                icon="close-circle-outline"
-                onPress={() => void handleRemoveAvatarPhoto()}
-              />
-            ) : null}
-          </View>
+        <View style={styles.dualPhotoGrid}>
+          {PLAYER_PROFILES.map((profile) => {
+            const uri = profilePhotos[profile.id];
+            return (
+              <View
+                key={profile.id}
+                style={[
+                  styles.dualPhotoCard,
+                  { backgroundColor: colors.surface, borderColor: profile.accent },
+                ]}
+              >
+                <AppText size={14} bold color={profile.accent}>
+                  {profile.label}
+                </AppText>
+                {uri ? (
+                  <Image
+                    source={{ uri }}
+                    style={[styles.photoPreview, { borderColor: profile.accent }]}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.photoPlaceholder,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                  >
+                    <AppText size={12} semibold color={colors.muted}>
+                      Default
+                    </AppText>
+                  </View>
+                )}
+                <BigButton
+                  label={uri ? 'Change' : 'Pick Photo'}
+                  icon="image-outline"
+                  onPress={() => void handlePickProfilePhoto(profile.id)}
+                  style={{ width: '100%' }}
+                />
+                {uri ? (
+                  <BigButton
+                    label="Remove"
+                    variant="secondary"
+                    icon="close-circle-outline"
+                    onPress={() => void handleRemoveProfilePhoto(profile.id)}
+                    style={{ width: '100%' }}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       </Card>
 
@@ -344,6 +378,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  dualPhotoGrid: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dualPhotoCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 2,
   },
   photoPreview: {
     width: 72,
