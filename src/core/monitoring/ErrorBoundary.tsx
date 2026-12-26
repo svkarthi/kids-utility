@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { captureLocalError } from './logger';
 
@@ -12,15 +12,17 @@ type Props = {
 type State = {
   hasError: boolean;
   errorMessage: string;
+  errorStack: string;
 };
 
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, errorMessage: '' };
+  state: State = { hasError: false, errorMessage: '', errorStack: '' };
 
   static getDerivedStateFromError(error: Error): State {
     return {
       hasError: true,
-      errorMessage: error.message || 'Something went wrong.',
+      errorMessage: error.message || String(error) || 'Something went wrong.',
+      errorStack: error.stack ? error.stack.slice(0, 600) : '',
     };
   }
 
@@ -29,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private handleReset = () => {
-    this.setState({ hasError: false, errorMessage: '' });
+    this.setState({ hasError: false, errorMessage: '', errorStack: '' });
     this.props.onReset?.();
   };
 
@@ -42,6 +44,11 @@ export class ErrorBoundary extends Component<Props, State> {
       <View style={styles.container}>
         <Text style={styles.title}>{this.props.fallbackTitle ?? 'Oops! Let us try again.'}</Text>
         <Text style={styles.body}>{this.state.errorMessage}</Text>
+        {this.state.errorStack ? (
+          <ScrollView style={styles.stackBox}>
+            <Text style={styles.stackText}>{this.state.errorStack}</Text>
+          </ScrollView>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Try again"
@@ -73,9 +80,23 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 15,
     color: '#4E6B5E',
-    marginBottom: 24,
+    marginBottom: 16,
     textAlign: 'center',
     maxWidth: 360,
+  },
+  stackBox: {
+    maxHeight: 160,
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#E6F4EE',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 20,
+  },
+  stackText: {
+    fontSize: 11,
+    color: '#334155',
+    fontFamily: 'monospace',
   },
   button: {
     minWidth: 160,

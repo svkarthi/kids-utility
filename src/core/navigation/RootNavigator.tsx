@@ -7,17 +7,52 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Linking from 'expo-linking';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { lazy, Suspense, useMemo, type ComponentType } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import DiscoveryScreen from '../../features/discovery/DiscoveryScreen';
-import MathIslandsNavigator from '../../features/mathIslands/navigation/MathIslandsNavigator';
+import { ErrorBoundary } from '../monitoring/ErrorBoundary';
 import HomeScreen from '../screens/HomeScreen';
-import ParentAreaScreen from '../screens/ParentAreaScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useTheme } from '../theme';
 import { buildHeaderOptions } from './headerStyle';
 import type { RootStackParamList } from './types';
+
+// Lazy-load 3D game & native picker screens so Home launches fast and never crashes
+// if a 3D / GL / audio / picker native module has an issue on startup.
+const LazyMathIslandsNavigator = lazy(
+  () => import('../../features/mathIslands/navigation/MathIslandsNavigator'),
+);
+const LazyDiscoveryScreen = lazy(
+  () => import('../../features/discovery/DiscoveryScreen'),
+);
+const LazyParentAreaScreen = lazy(
+  () => import('../screens/ParentAreaScreen'),
+);
+
+function ScreenLoading() {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.loading, { backgroundColor: colors.bg }]}>
+      <ActivityIndicator color={colors.primary} size="large" />
+    </View>
+  );
+}
+
+function withSafeLazy<P extends object>(LazyComp: ComponentType<P>, title: string) {
+  return function SafeLazyScreen(props: P) {
+    return (
+      <ErrorBoundary fallbackTitle={`Could not open ${title}`}>
+        <Suspense fallback={<ScreenLoading />}>
+          <LazyComp {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  };
+}
+
+const SafeMathIslandsNavigator = withSafeLazy(LazyMathIslandsNavigator, 'Island Builders');
+const SafeDiscoveryScreen = withSafeLazy(LazyDiscoveryScreen, 'Adventure');
+const SafeParentAreaScreen = withSafeLazy(LazyParentAreaScreen, 'Parent Area');
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -31,7 +66,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       Settings: 'settings',
       ParentArea: 'parent',
       MathIslands: {
-        path: 'island-builders', alias: ['math-islands'],
+        path: 'island-builders',
+        alias: ['math-islands'],
         screens: {
           Village: '',
           Mission: 'mission/:missionId',
@@ -93,17 +129,25 @@ export default function RootNavigator() {
             ),
           })}
         />
-        <Stack.Screen name="Science" component={DiscoveryScreen} options={{ headerShown: false, orientation: 'landscape' }} />
-        <Stack.Screen name="SocialScience" component={DiscoveryScreen} options={{ headerShown: false, orientation: 'landscape' }} />
+        <Stack.Screen
+          name="Science"
+          component={SafeDiscoveryScreen}
+          options={{ headerShown: false, orientation: 'landscape' }}
+        />
+        <Stack.Screen
+          name="SocialScience"
+          component={SafeDiscoveryScreen}
+          options={{ headerShown: false, orientation: 'landscape' }}
+        />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
         <Stack.Screen
           name="ParentArea"
-          component={ParentAreaScreen}
+          component={SafeParentAreaScreen}
           options={{ title: 'Parent Area' }}
         />
         <Stack.Screen
           name="MathIslands"
-          component={MathIslandsNavigator}
+          component={SafeMathIslandsNavigator}
           options={{ headerShown: false, animation: 'fade', animationDuration: 180 }}
         />
       </Stack.Navigator>
@@ -112,6 +156,11 @@ export default function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   brandMark: {
     width: 32,
     height: 32,

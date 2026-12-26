@@ -1,8 +1,14 @@
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 export type SfxId = 'tap' | 'snap' | 'jump' | 'boop' | 'chime' | 'fanfare';
+
+type PlayerLike = {
+  volume: number;
+  seekTo: (s: number) => Promise<void> | void;
+  play: () => void;
+  remove: () => void;
+};
 
 const SFX_SOURCES: Record<SfxId, number> = {
   tap: require('../../../../assets/sfx/tap.wav'),
@@ -13,13 +19,17 @@ const SFX_SOURCES: Record<SfxId, number> = {
   fanfare: require('../../../../assets/sfx/fanfare.wav'),
 };
 
-const playerCache = new Map<SfxId, AudioPlayer>();
+const playerCache = new Map<SfxId, PlayerLike>();
 
-function getOrCreatePlayer(id: SfxId): AudioPlayer | null {
+function getOrCreatePlayer(id: SfxId): PlayerLike | null {
   try {
     let player = playerCache.get(id);
     if (!player) {
-      player = createAudioPlayer(SFX_SOURCES[id]);
+      const audioMod = require('expo-audio') as {
+        createAudioPlayer?: (source: number) => PlayerLike;
+      };
+      if (typeof audioMod.createAudioPlayer !== 'function') return null;
+      player = audioMod.createAudioPlayer(SFX_SOURCES[id]);
       player.volume = id === 'tap' ? 0.55 : id === 'fanfare' ? 0.85 : 0.75;
       playerCache.set(id, player);
     }
