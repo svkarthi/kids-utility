@@ -1,11 +1,17 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { ISLANDS, MISSION_BY_ID } from '@features/mathIslands/content/missions';
 import { mathIslandsRepository } from '@features/mathIslands/data/repository';
-import { resetMathIslands } from '@features/mathIslands/store/mathIslandsSlice';
+import {
+  resetMathIslands,
+  selectSnapshotFromState,
+  setAvatarConfig,
+} from '@features/mathIslands/store/mathIslandsSlice';
 import { selectParentSummary } from '@features/mathIslands/store/selectors';
 
 import { AppText, BigButton, Card, Chip, useBottomInset } from '../components/ui';
@@ -22,8 +28,50 @@ export default function ParentAreaScreen() {
 
   const summary = useAppSelector(selectParentSummary);
   const soundEnabled = useAppSelector((s) => s.settings.soundEnabled);
-  const storageEngine = useAppSelector((s) => s.mathIslands.storageEngine);
+  const miState = useAppSelector((s) => s.mathIslands);
+  const storageEngine = miState.storageEngine;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  const handlePickAvatarPhoto = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return;
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+        base64: Platform.OS === 'web',
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      const asset = result.assets[0];
+      let savedUri = asset.uri;
+
+      if (Platform.OS === 'web' && asset.base64) {
+        savedUri = `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}`;
+      } else if (Platform.OS !== 'web' && FileSystem.documentDirectory) {
+        const dest = `${FileSystem.documentDirectory}explorer-photo-${Date.now()}.jpg`;
+        await FileSystem.copyAsync({ from: asset.uri, to: dest });
+        savedUri = dest;
+      }
+
+      const nextAvatar = { ...miState.avatar, photoUri: savedUri };
+      dispatch(setAvatarConfig(nextAvatar));
+      const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar, hasChosenAvatar: true };
+      await mathIslandsRepository.saveSnapshot(snap);
+    } catch {
+      // Keep existing avatar cleanly if photo picker fails or is cancelled
+    }
+  };
+
+  const handleRemoveAvatarPhoto = async () => {
+    const nextAvatar = { ...miState.avatar, photoUri: null };
+    dispatch(setAvatarConfig(nextAvatar));
+    const snap = { ...selectSnapshotFromState(miState), avatar: nextAvatar };
+    await mathIslandsRepository.saveSnapshot(snap);
+  };
 
   const handleConfirmReset = async () => {
     const fresh = await mathIslandsRepository.resetAll();
@@ -163,6 +211,45 @@ export default function ParentAreaScreen() {
       </Card>
 
       <Card style={styles.section}>
+        <AppText size={17} bold>
+          Explorer Photo Face (Family Use)
+        </AppText>
+        <AppText size={13} color={colors.muted}>
+          Optionally place a local cropped photo on the 3D explorer’s face. Stored strictly on
+          this device only — never uploaded or synced.
+        </AppText>
+        <View style={styles.photoRow}>
+          {miState.avatar.photoUri ? (
+            <Image
+              source={{ uri: miState.avatar.photoUri }}
+              style={[styles.photoPreview, { borderColor: colors.primary }]}
+            />
+          ) : (
+            <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <AppText size={12} semibold color={colors.muted}>
+                Default
+              </AppText>
+            </View>
+          )}
+          <View style={styles.photoActions}>
+            <BigButton
+              label={miState.avatar.photoUri ? 'Change Photo' : 'Pick Photo'}
+              icon="image-outline"
+              onPress={() => void handlePickAvatarPhoto()}
+            />
+            {miState.avatar.photoUri ? (
+              <BigButton
+                label="Remove Photo"
+                variant="secondary"
+                icon="close-circle-outline"
+                onPress={() => void handleRemoveAvatarPhoto()}
+              />
+            ) : null}
+          </View>
+        </View>
+      </Card>
+
+      <Card style={styles.section}>
         <AppText size={17} bold color={colors.danger}>
           Reset Island Builders Data
         </AppText>
@@ -252,6 +339,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  photoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  photoPreview: {
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+    borderWidth: 3,
+  },
+  photoPlaceholder: {
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoActions: {
+    flex: 1,
+    gap: spacing.xs,
   },
   backdrop: {
     flex: 1,

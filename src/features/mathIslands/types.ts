@@ -58,6 +58,8 @@ export type RoofColor = 'coral' | 'sky' | 'sun' | 'berry';
 export type AvatarConfig = {
   style: ExplorerStyle;
   scarfColor: ScarfColor;
+  /** Optional local on-device photo URI rendered on the 3D explorer head (family use only). */
+  photoUri?: string | null;
 };
 
 export type MissionDefinition = {

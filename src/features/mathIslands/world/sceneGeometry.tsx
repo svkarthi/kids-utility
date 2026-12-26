@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -367,6 +367,46 @@ export function MathIslandsScene({
       });
     };
   }, [scene]);
+
+  const [faceTexture, setFaceTexture] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    const uri = avatar.photoUri;
+    if (!uri) {
+      return;
+    }
+    let disposed = false;
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      uri,
+      (tex) => {
+        if (disposed) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        setFaceTexture((prev) => {
+          prev?.dispose();
+          return tex;
+        });
+      },
+      undefined,
+      () => {
+        if (!disposed) setFaceTexture(null);
+      },
+    );
+    return () => {
+      disposed = true;
+    };
+  }, [avatar.photoUri]);
+
+  useEffect(() => {
+    return () => {
+      faceTexture?.dispose();
+    };
+  }, [faceTexture]);
+
+  const activeFaceTexture = avatar.photoUri ? faceTexture : null;
 
   const scarfHex = SCARF_COLOR_HEX[avatar.scarfColor]?.hex ?? '#F97316';
   const roofHex = ROOF_COLOR_HEX[chosenRoofColor]?.hex ?? '#F97316';
@@ -964,15 +1004,24 @@ export function MathIslandsScene({
               <meshStandardMaterial color="#1D4ED8" />
             </mesh>
           )}
-          {/* Eyes */}
-          <mesh position={[-0.12, 1.42, 0.26]}>
-            <boxGeometry args={[0.09, 0.09, 0.04]} />
-            <meshStandardMaterial color="#0F172A" />
-          </mesh>
-          <mesh position={[0.12, 1.42, 0.26]}>
-            <boxGeometry args={[0.09, 0.09, 0.04]} />
-            <meshStandardMaterial color="#0F172A" />
-          </mesh>
+          {/* Face: optional local family photo texture, or default cute eyes */}
+          {activeFaceTexture ? (
+            <mesh position={[0, 1.4, 0.256]}>
+              <planeGeometry args={[0.48, 0.44]} />
+              <meshBasicMaterial map={activeFaceTexture} />
+            </mesh>
+          ) : (
+            <>
+              <mesh position={[-0.12, 1.42, 0.26]}>
+                <boxGeometry args={[0.09, 0.09, 0.04]} />
+                <meshStandardMaterial color="#0F172A" />
+              </mesh>
+              <mesh position={[0.12, 1.42, 0.26]}>
+                <boxGeometry args={[0.09, 0.09, 0.04]} />
+                <meshStandardMaterial color="#0F172A" />
+              </mesh>
+            </>
+          )}
         </group>
       </group>
     </>

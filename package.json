@@ -1,6 +1,6 @@
 {
   "name": "kids-utility",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "index.ts",
   "private": true,
   "dependencies": {
@@ -19,6 +19,7 @@
     "expo-font": "~58.0.12",
     "expo-gl": "~58.0.4",
     "expo-haptics": "~58.0.8",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-screen-orientation": "~58.0.4",
     "expo-speech": "~58.0.4",
