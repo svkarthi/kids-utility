@@ -1,7 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
+import {
+  getAsphaltTexture,
+  getCementTexture,
+  getSoilTexture,
+  getTileTexture,
+} from '@core/graphics/proceduralTextures';
 import { VEHICLE_BY_ID } from '@core/rewards/catalogue';
 import type { GraphicsPreset } from '@features/mathIslands/types';
 
@@ -44,6 +50,14 @@ export function ConstructionYardScene({
   const { pose, save, mode } = runtime;
   const bodyColor =
     vehicleColorHex ?? VEHICLE_BY_ID[save.activeVehicleId]?.defaultColor ?? '#FACC15';
+  const asphaltTex = useMemo(() => getAsphaltTexture(6, 1), []);
+  const cementTex = useMemo(() => getCementTexture(3, 3), []);
+  const soilTex = useMemo(() => getSoilTexture('#C27834', 1, 1), []);
+  const sandTex = useMemo(() => getSoilTexture('#EAB308', 1, 1), []);
+  const poolTileTex = useMemo(
+    () => getTileTexture(save.houseTileColor ?? '#38BDF8', 2, 2),
+    [save.houseTileColor],
+  );
 
   useFrame((_, rawDelta) => {
     if (!firstFrameRef.current) {
@@ -96,17 +110,18 @@ export function ConstructionYardScene({
         const wz = -7 + gz * CELL_WORLD_SIZE;
         const isRoad = save.roadGrid[idx] === 1;
         const cellHeight = Math.max(0.25, 0.6 + h * 0.32);
-        const cellColor = isRoad
-          ? '#64748B'
-          : h > 0
-            ? '#FDE047'
-            : h < 0
-              ? '#78350F'
-              : '#D97706';
         return (
           <mesh key={idx} position={[wx, cellHeight * 0.5 - 0.25, wz]}>
             <boxGeometry args={[CELL_WORLD_SIZE - 0.08, cellHeight, CELL_WORLD_SIZE - 0.08]} />
-            <meshStandardMaterial color={cellColor} roughness={0.9} />
+            {isRoad ? (
+              <meshStandardMaterial map={asphaltTex} roughness={0.85} />
+            ) : h > 0 ? (
+              <meshStandardMaterial map={sandTex} roughness={0.9} />
+            ) : h < 0 ? (
+              <meshStandardMaterial color="#78350F" roughness={0.95} />
+            ) : (
+              <meshStandardMaterial map={soilTex} roughness={0.92} />
+            )}
           </mesh>
         );
       })}
@@ -163,10 +178,10 @@ export function ConstructionYardScene({
 
       {/* Surrounding 3D Mini-Town (houses, trees, water tower & street lights that glow after electric work!) */}
       <group position={[0, 0, -10.8]}>
-        {/* Town paved road */}
+        {/* Town paved asphalt road with white dashed lane markings */}
         <mesh position={[0, -0.1, 1.2]}>
-          <boxGeometry args={[22, 0.14, 2.2]} />
-          <meshStandardMaterial color="#475569" roughness={0.9} />
+          <boxGeometry args={[22, 0.14, 2.4]} />
+          <meshStandardMaterial map={asphaltTex} roughness={0.85} />
         </mesh>
         {/* Town Houses */}
         {[
@@ -269,11 +284,11 @@ export function ConstructionYardScene({
         {(save.houseStage ?? 0) >= 5 ? (
           <mesh position={[0, 0.12, 0]}>
             <boxGeometry args={[4.2, 0.24, 4.0]} />
-            <meshStandardMaterial color="#94A3B8" roughness={0.85} />
+            <meshStandardMaterial map={cementTex} roughness={0.88} />
           </mesh>
         ) : null}
 
-        {/* Stage 5..8: Laid Floor & Pool Tiles (appear 1..6 in chosen color!) */}
+        {/* Stage 5..8: Laid Floor & Pool Tiles (glossy ceramic with grout!) */}
         {(save.houseTilesLaid ?? 0) > 0 || (save.houseStage ?? 0) >= 6 ? (
           <>
             {Array.from({
@@ -284,7 +299,7 @@ export function ConstructionYardScene({
                 position={[-1.2 + (i % 3) * 1.2, 0.28, 0.4 + Math.floor(i / 3) * 1.1]}
               >
                 <boxGeometry args={[1.08, 0.08, 0.98]} />
-                <meshStandardMaterial color={save.houseTileColor ?? '#38BDF8'} roughness={0.35} />
+                <meshStandardMaterial map={poolTileTex} roughness={0.28} metalness={0.1} />
               </mesh>
             ))}
           </>
@@ -344,21 +359,61 @@ export function ConstructionYardScene({
         position={[pose.x, save.activeVehicleId === 'monster-truck' ? 0.78 : 0.45, pose.z]}
         rotation={[0, pose.yaw, 0]}
       >
-        {/* Chassis */}
+        {/* Realistic Metallic Car / Machine Chassis */}
         <mesh position={[0, 0.35, 0]}>
           <boxGeometry
             args={
-              save.activeVehicleId === 'sports-car'
-                ? [1.55, 0.45, 2.55]
-                : save.activeVehicleId === 'school-bus' || save.activeVehicleId === 'fire-truck'
-                  ? [1.6, 0.95, 3.1]
-                  : [1.5, 0.65, 2.3]
+              save.activeVehicleId === 'sports-car' || save.activeVehicleId === 'honda-city'
+                ? [1.55, 0.46, 2.6]
+                : save.activeVehicleId === 'school-bus' ||
+                    save.activeVehicleId === 'fire-truck' ||
+                    save.activeVehicleId === 'innova'
+                  ? [1.62, 0.85, 3.05]
+                  : [1.54, 0.65, 2.38]
             }
           />
-          <meshStandardMaterial color={bodyColor} roughness={0.5} />
+          <meshStandardMaterial color={bodyColor} metalness={0.35} roughness={0.28} />
         </mesh>
 
-        {/* Cabin / Roof */}
+        {/* Chrome Front Grille & Red Glowing Tail Lights */}
+        <mesh position={[0, 0.34, 1.21]}>
+          <boxGeometry args={[0.92, 0.28, 0.06]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.85} roughness={0.18} />
+        </mesh>
+        <mesh position={[-0.48, 0.42, -1.21]}>
+          <boxGeometry args={[0.32, 0.16, 0.06]} />
+          <meshStandardMaterial color="#EF4444" emissive="#DC2626" emissiveIntensity={0.85} />
+        </mesh>
+        <mesh position={[0.48, 0.42, -1.21]}>
+          <boxGeometry args={[0.32, 0.16, 0.06]} />
+          <meshStandardMaterial color="#EF4444" emissive="#DC2626" emissiveIntensity={0.85} />
+        </mesh>
+
+        {/* Thar 4x4 Rear-Mounted Spare Tire */}
+        {save.activeVehicleId === 'thar' ? (
+          <mesh position={[0, 0.56, -1.32]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.42, 0.42, 0.24, 14]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.85} />
+          </mesh>
+        ) : null}
+
+        {/* XUV 700 / Innova / Nexon Roof Rails & Panoramic Sunroof */}
+        {save.activeVehicleId === 'xuv700' ||
+        save.activeVehicleId === 'innova' ||
+        save.activeVehicleId === 'nexon' ? (
+          <>
+            <mesh position={[-0.58, 1.66, -0.1]}>
+              <boxGeometry args={[0.08, 0.1, 1.4]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.2} />
+            </mesh>
+            <mesh position={[0.58, 1.66, -0.1]}>
+              <boxGeometry args={[0.08, 0.1, 1.4]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.2} />
+            </mesh>
+          </>
+        ) : null}
+
+        {/* Cabin / Reflective Tinted Glass Windshield */}
         <mesh position={[0, save.activeVehicleId === 'sports-car' ? 0.78 : 1.05, -0.1]}>
           <boxGeometry
             args={
@@ -366,10 +421,10 @@ export function ConstructionYardScene({
                 ? [1.3, 0.48, 1.25]
                 : save.activeVehicleId === 'school-bus'
                   ? [1.52, 0.75, 2.7]
-                  : [1.25, 0.95, 1.2]
+                  : [1.28, 0.92, 1.24]
             }
           />
-          <meshStandardMaterial color="#1E293B" roughness={0.3} />
+          <meshStandardMaterial color="#0F172A" metalness={0.68} roughness={0.12} />
         </mesh>
         <mesh position={[0, save.activeVehicleId === 'sports-car' ? 1.06 : 1.56, -0.1]}>
           <boxGeometry
@@ -434,7 +489,7 @@ export function ConstructionYardScene({
           </mesh>
         ) : null}
 
-        {/* Wheels (Monster Truck gets giant chunky wheels!) */}
+        {/* Realistic Cylindrical Rubber Tires + Metallic Silver Alloy Rims */}
         {[
           [-0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.1, 0.82],
           [0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.1, 0.82],
@@ -442,12 +497,19 @@ export function ConstructionYardScene({
           [0.86, save.activeVehicleId === 'monster-truck' ? -0.15 : 0.16, -0.82],
         ].map(([wx, wy, wz], i) => {
           const isMonster = save.activeVehicleId === 'monster-truck';
-          const wheelSize = isMonster ? 1.12 : i >= 2 ? 0.82 : 0.64;
+          const radius = isMonster ? 0.58 : i >= 2 ? 0.42 : 0.34;
+          const width = isMonster ? 0.48 : 0.3;
           return (
-            <mesh key={i} position={[wx, wy, wz]}>
-              <boxGeometry args={[isMonster ? 0.48 : 0.32, wheelSize, wheelSize]} />
-              <meshStandardMaterial color="#0F172A" />
-            </mesh>
+            <group key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
+              <mesh>
+                <cylinderGeometry args={[radius, radius, width, 16]} />
+                <meshStandardMaterial color="#111827" roughness={0.88} />
+              </mesh>
+              <mesh>
+                <cylinderGeometry args={[radius * 0.56, radius * 0.56, width + 0.03, 12]} />
+                <meshStandardMaterial color="#E2E8F0" metalness={0.85} roughness={0.2} />
+              </mesh>
+            </group>
           );
         })}
 

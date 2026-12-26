@@ -3,6 +3,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import {
+  getBrickTexture,
+  getCementTexture,
+  getTileTexture,
+  getWoodTexture,
+} from '@core/graphics/proceduralTextures';
+
+import {
   FREE_BUILD_SLOTS,
   ROOF_COLOR_HEX,
   SCARF_COLOR_HEX,
@@ -634,6 +641,14 @@ export function MathIslandsScene({
     }
   });
 
+  const brickTex = useMemo(() => getBrickTexture(4, 2), []);
+  const cementTex = useMemo(() => getCementTexture(3, 3), []);
+  const woodTex = useMemo(() => getWoodTexture(2, 2), []);
+  const tileTex = useMemo(
+    () => getTileTexture(cementHouse?.tileColor ?? '#38BDF8', 5, 5),
+    [cementHouse?.tileColor],
+  );
+
   const rewardMap = useMemo(() => {
     const map = new Map<string, RewardUnlock>();
     rewards.forEach((r) => map.set(r.rewardId, r));
@@ -701,192 +716,290 @@ export function MathIslandsScene({
             </mesh>
           ) : null}
 
-          {/* Stage 2+: Poured Grey Cement Foundation Slab */}
+          {/* Stage 2+: Poured Grey Cement Foundation Slab with real concrete texture */}
           {cementHouse.stage >= 2 ? (
-            <mesh position={[0, 0.05, 0]}>
-              <boxGeometry args={[4.6, 0.12, 4.2]} />
-              <meshStandardMaterial color="#94A3B8" roughness={0.85} />
+            <mesh position={[0, 0.06, 0]}>
+              <boxGeometry args={[4.7, 0.14, 4.3]} />
+              <meshStandardMaterial map={cementTex} roughness={0.9} />
             </mesh>
           ) : null}
 
-          {/* Stage 4+: Colorful Tiled Floor inside the house */}
+          {/* Cement bags & bucket beside house while under construction (Stages 1..6) */}
+          {cementHouse.stage >= 1 && cementHouse.stage < 7 ? (
+            <group position={[-2.9, 0.18, -1.2]}>
+              <mesh position={[0, 0, 0]}>
+                <boxGeometry args={[0.7, 0.22, 0.45]} />
+                <meshStandardMaterial color="#D6D3D1" roughness={0.95} />
+              </mesh>
+              <mesh position={[0.04, 0.22, 0.02]} rotation={[0, 0.15, 0]}>
+                <boxGeometry args={[0.68, 0.22, 0.44]} />
+                <meshStandardMaterial color="#E7E5E4" roughness={0.95} />
+              </mesh>
+              <mesh position={[0.75, 0.12, 0.1]}>
+                <cylinderGeometry args={[0.2, 0.16, 0.36, 12]} />
+                <meshStandardMaterial color="#EA580C" roughness={0.5} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {/* Stage 5+: Glossy Ceramic Tiled Floor with grout lines */}
           {cementHouse.stage >= 5 ? (
-            <mesh position={[0, 0.12, 0]}>
-              <boxGeometry args={[4.1, 0.04, 3.7]} />
-              <meshStandardMaterial color={cementHouse.tileColor} roughness={0.4} />
+            <mesh position={[0, 0.14, 0]}>
+              <boxGeometry args={[4.15, 0.04, 3.75]} />
+              <meshStandardMaterial map={tileTex} roughness={0.28} metalness={0.08} />
             </mesh>
           ) : null}
 
-          {/* Stage 4: Visible Water Pipe & Electric Conduit before tiling */}
+          {/* Stage 4: Cylindrical Blue Water Pipes & Yellow Electric Conduits before tiling */}
           {cementHouse.stage === 4 ? (
             <>
-              <mesh position={[0.9, 0.14, 0.8]}>
-                <boxGeometry args={[1.6, 0.16, 0.2]} />
-                <meshStandardMaterial color="#0284C7" />
+              <mesh position={[0.85, 0.18, 0.8]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.09, 0.09, 1.8, 12]} />
+                <meshStandardMaterial color="#0284C7" metalness={0.3} roughness={0.3} />
               </mesh>
-              <mesh position={[-0.9, 0.14, 0.8]}>
-                <boxGeometry args={[1.6, 0.14, 0.16]} />
-                <meshStandardMaterial color="#FACC15" />
+              <mesh position={[-0.85, 0.18, 0.8]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.07, 0.07, 1.8, 12]} />
+                <meshStandardMaterial color="#EAB308" metalness={0.2} roughness={0.4} />
               </mesh>
             </>
           ) : null}
 
-          {/* Stage 3+: Cement Brick Walls with WIDE WALK-IN DOORWAY facing north (-z) */}
+          {/* Stage 3+: Real Brick & Cement Walls -> Plastered Stucco with Framed Glass Windows */}
           {cementHouse.stage >= 3 ? (
             <>
               {/* Back wall (south) */}
-              <mesh position={[0, 1.15, 1.9]}>
-                <boxGeometry args={[4.4, 2.2, 0.24]} />
-                <meshStandardMaterial color={cementHouse.stage >= 4 ? '#FFFBEB' : '#CBD5E1'} />
+              <mesh position={[0, 1.18, 1.9]}>
+                <boxGeometry args={[4.4, 2.24, 0.24]} />
+                {cementHouse.stage >= 5 ? (
+                  <meshStandardMaterial color="#FFFBEB" roughness={0.78} />
+                ) : (
+                  <meshStandardMaterial map={brickTex} roughness={0.92} />
+                )}
               </mesh>
               {/* Left wall (west) */}
-              <mesh position={[-2.1, 1.15, 0]}>
-                <boxGeometry args={[0.24, 2.2, 4.0]} />
-                <meshStandardMaterial color={cementHouse.stage >= 4 ? '#FFFBEB' : '#CBD5E1'} />
+              <mesh position={[-2.1, 1.18, 0]}>
+                <boxGeometry args={[0.24, 2.24, 4.0]} />
+                {cementHouse.stage >= 5 ? (
+                  <meshStandardMaterial color="#FFFBEB" roughness={0.78} />
+                ) : (
+                  <meshStandardMaterial map={brickTex} roughness={0.92} />
+                )}
               </mesh>
               {/* Right wall (east) */}
-              <mesh position={[2.1, 1.15, 0]}>
-                <boxGeometry args={[0.24, 2.2, 4.0]} />
-                <meshStandardMaterial color={cementHouse.stage >= 4 ? '#FFFBEB' : '#CBD5E1'} />
+              <mesh position={[2.1, 1.18, 0]}>
+                <boxGeometry args={[0.24, 2.24, 4.0]} />
+                {cementHouse.stage >= 5 ? (
+                  <meshStandardMaterial color="#FFFBEB" roughness={0.78} />
+                ) : (
+                  <meshStandardMaterial map={brickTex} roughness={0.92} />
+                )}
               </mesh>
               {/* Front wall left pillar (leaving wide 1.8m walk-in doorway in center!) */}
-              <mesh position={[-1.45, 1.15, -1.9]}>
-                <boxGeometry args={[1.3, 2.2, 0.24]} />
-                <meshStandardMaterial color={cementHouse.stage >= 4 ? '#FFFBEB' : '#CBD5E1'} />
+              <mesh position={[-1.45, 1.18, -1.9]}>
+                <boxGeometry args={[1.3, 2.24, 0.24]} />
+                {cementHouse.stage >= 5 ? (
+                  <meshStandardMaterial color="#FFFBEB" roughness={0.78} />
+                ) : (
+                  <meshStandardMaterial map={brickTex} roughness={0.92} />
+                )}
               </mesh>
               {/* Front wall right pillar */}
-              <mesh position={[1.45, 1.15, -1.9]}>
-                <boxGeometry args={[1.3, 2.2, 0.24]} />
-                <meshStandardMaterial color={cementHouse.stage >= 4 ? '#FFFBEB' : '#CBD5E1'} />
+              <mesh position={[1.45, 1.18, -1.9]}>
+                <boxGeometry args={[1.3, 2.24, 0.24]} />
+                {cementHouse.stage >= 5 ? (
+                  <meshStandardMaterial color="#FFFBEB" roughness={0.78} />
+                ) : (
+                  <meshStandardMaterial map={brickTex} roughness={0.92} />
+                )}
               </mesh>
-              {/* Front doorway lintel */}
-              <mesh position={[0, 2.05, -1.9]}>
-                <boxGeometry args={[1.8, 0.4, 0.28]} />
-                <meshStandardMaterial color="#92400E" />
+              {/* Wooden Front Door Frame & Lintel */}
+              <mesh position={[0, 2.08, -1.9]}>
+                <boxGeometry args={[1.9, 0.36, 0.3]} />
+                <meshStandardMaterial map={woodTex} roughness={0.7} />
               </mesh>
+              {/* Framed Reflective Glass Windows on West & East Walls (Stage 5+) */}
+              {cementHouse.stage >= 5 ? (
+                <>
+                  {[-2.23, 2.23].map((wx, i) => (
+                    <group key={`win-${i}`} position={[wx, 1.28, -0.1]}>
+                      <mesh>
+                        <boxGeometry args={[0.08, 0.88, 1.15]} />
+                        <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+                      </mesh>
+                      <mesh position={[wx > 0 ? 0.02 : -0.02, 0, 0]}>
+                        <boxGeometry args={[0.06, 0.72, 0.98]} />
+                        <meshStandardMaterial color="#38BDF8" metalness={0.55} roughness={0.12} />
+                      </mesh>
+                    </group>
+                  ))}
+                </>
+              ) : null}
             </>
           ) : null}
 
-          {/* Stage 7: Walkable Furnished 3D Interior (Bed, Bathtub, Dining Table with Food, Lamp, Pet!) + Cutaway Roof */}
+          {/* Stage 7: Walkable Furnished 3D Interior (Wooden Bed, Porcelain Bathtub, Dining Table, Lamp, Puppy!) + Pitched Cutaway Roof */}
           {cementHouse.stage >= 7 ? (
             <>
-              {/* Cozy Bed (back-left) */}
+              {/* Warm indoor ceiling/lamp glow */}
+              <pointLight position={[0, 2.0, 0]} intensity={0.85} distance={6} color="#FEF3C7" />
+              {/* Wooden Bed with Headboard, Blanket & 2 Pillows (back-left) */}
               <group position={[-1.25, 0.32, 1.0]}>
                 <mesh>
-                  <boxGeometry args={[1.25, 0.36, 1.35]} />
-                  <meshStandardMaterial color="#2563EB" />
+                  <boxGeometry args={[1.3, 0.32, 1.45]} />
+                  <meshStandardMaterial map={woodTex} roughness={0.7} />
                 </mesh>
-                <mesh position={[0, 0.22, 0.42]}>
-                  <boxGeometry args={[0.92, 0.16, 0.34]} />
-                  <meshStandardMaterial color="#FFFFFF" />
+                <mesh position={[0, 0.34, 0.68]}>
+                  <boxGeometry args={[1.3, 0.56, 0.12]} />
+                  <meshStandardMaterial map={woodTex} roughness={0.7} />
+                </mesh>
+                <mesh position={[0, 0.2, -0.05]}>
+                  <boxGeometry args={[1.18, 0.18, 1.25]} />
+                  <meshStandardMaterial color="#2563EB" roughness={0.8} />
+                </mesh>
+                <mesh position={[-0.28, 0.32, 0.42]}>
+                  <boxGeometry args={[0.42, 0.14, 0.32]} />
+                  <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
+                </mesh>
+                <mesh position={[0.28, 0.32, 0.42]}>
+                  <boxGeometry args={[0.42, 0.14, 0.32]} />
+                  <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
                 </mesh>
               </group>
-              {/* 3D Bathtub with sparkling blue bath water & shower pipe (back-right) */}
+              {/* Porcelain Bathtub with Shimmering Water & Chrome Shower Pipe (back-right) */}
               <group position={[1.15, 0.34, 1.05]}>
                 <mesh>
-                  <boxGeometry args={[1.3, 0.48, 0.85]} />
-                  <meshStandardMaterial color="#F8FAFC" />
+                  <boxGeometry args={[1.36, 0.5, 0.9]} />
+                  <meshStandardMaterial color="#F8FAFC" roughness={0.18} metalness={0.1} />
                 </mesh>
-                <mesh position={[0, 0.18, 0]}>
-                  <boxGeometry args={[1.08, 0.18, 0.65]} />
-                  <meshStandardMaterial color="#38BDF8" emissive="#0284C7" emissiveIntensity={0.35} />
+                <mesh position={[0, 0.2, 0]}>
+                  <boxGeometry args={[1.16, 0.16, 0.7]} />
+                  <meshStandardMaterial
+                    color="#38BDF8"
+                    emissive="#0284C7"
+                    emissiveIntensity={0.35}
+                    roughness={0.12}
+                    metalness={0.2}
+                  />
                 </mesh>
-                <mesh position={[0.52, 0.62, 0]}>
-                  <boxGeometry args={[0.1, 0.9, 0.1]} />
-                  <meshStandardMaterial color="#94A3B8" />
+                <mesh position={[0.56, 0.65, 0]}>
+                  <cylinderGeometry args={[0.04, 0.04, 1.0, 10]} />
+                  <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.2} />
+                </mesh>
+                <mesh position={[0.4, 1.12, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.04, 0.04, 0.32, 10]} />
+                  <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.2} />
                 </mesh>
               </group>
-              {/* 3D Dining Table with Food Plate & Cup (front-right) */}
-              <group position={[1.15, 0.46, -0.75]}>
+              {/* Wooden 4-Leg Dining Table with Food Plate & Juice Glass (front-right) */}
+              <group position={[1.15, 0.52, -0.75]}>
                 <mesh>
-                  <boxGeometry args={[1.05, 0.12, 0.85]} />
-                  <meshStandardMaterial color="#B45309" />
+                  <boxGeometry args={[1.12, 0.1, 0.88]} />
+                  <meshStandardMaterial map={woodTex} roughness={0.55} />
                 </mesh>
-                <mesh position={[0, -0.22, 0]}>
-                  <boxGeometry args={[0.22, 0.44, 0.22]} />
-                  <meshStandardMaterial color="#78350F" />
+                {[
+                  [-0.45, -0.22, -0.34],
+                  [0.45, -0.22, -0.34],
+                  [-0.45, -0.22, 0.34],
+                  [0.45, -0.22, 0.34],
+                ].map(([lx, ly, lz], i) => (
+                  <mesh key={`leg-${i}`} position={[lx, ly, lz]}>
+                    <cylinderGeometry args={[0.04, 0.04, 0.44, 8]} />
+                    <meshStandardMaterial map={woodTex} />
+                  </mesh>
+                ))}
+                {/* Ceramic Plate + Meal + Juice Glass */}
+                <mesh position={[-0.18, 0.08, 0]}>
+                  <cylinderGeometry args={[0.22, 0.2, 0.04, 14]} />
+                  <meshStandardMaterial color="#FFFFFF" roughness={0.2} />
                 </mesh>
-                {/* Food plate & drink */}
-                <mesh position={[-0.18, 0.1, 0]}>
-                  <boxGeometry args={[0.38, 0.06, 0.38]} />
-                  <meshStandardMaterial color="#FFFFFF" />
+                <mesh position={[-0.18, 0.12, 0]}>
+                  <cylinderGeometry args={[0.14, 0.14, 0.06, 12]} />
+                  <meshStandardMaterial color="#F97316" roughness={0.6} />
                 </mesh>
-                <mesh position={[-0.18, 0.16, 0]}>
-                  <boxGeometry args={[0.24, 0.08, 0.24]} />
-                  <meshStandardMaterial color="#F97316" />
-                </mesh>
-                <mesh position={[0.26, 0.15, 0.1]}>
-                  <boxGeometry args={[0.14, 0.18, 0.14]} />
-                  <meshStandardMaterial color="#22C55E" />
+                <mesh position={[0.26, 0.14, 0.12]}>
+                  <cylinderGeometry args={[0.07, 0.06, 0.18, 10]} />
+                  <meshStandardMaterial color="#22C55E" roughness={0.2} />
                 </mesh>
               </group>
-              {/* Center Rug */}
-              <mesh position={[0, 0.15, 0]}>
-                <boxGeometry args={[1.4, 0.03, 1.1]} />
-                <meshStandardMaterial color="#F43F5E" />
+              {/* Center Woven Rug */}
+              <mesh position={[0, 0.16, 0]}>
+                <boxGeometry args={[1.45, 0.03, 1.15]} />
+                <meshStandardMaterial color="#E11D48" roughness={0.95} />
               </mesh>
               {/* Glowing Floor Lamp */}
-              <group position={[-1.65, 0.14, -1.25]}>
+              <group position={[-1.65, 0.15, -1.25]}>
                 <mesh position={[0, 0.65, 0]}>
-                  <boxGeometry args={[0.12, 1.3, 0.12]} />
-                  <meshStandardMaterial color="#78350F" />
+                  <cylinderGeometry args={[0.05, 0.07, 1.3, 10]} />
+                  <meshStandardMaterial color="#78350F" metalness={0.3} />
                 </mesh>
                 <mesh position={[0, 1.35, 0]}>
-                  <boxGeometry args={[0.42, 0.34, 0.42]} />
-                  <meshStandardMaterial color="#FEF08A" emissive="#FACC15" emissiveIntensity={1.1} />
+                  <cylinderGeometry args={[0.18, 0.28, 0.34, 12]} />
+                  <meshStandardMaterial color="#FEF08A" emissive="#FACC15" emissiveIntensity={1.2} />
                 </mesh>
               </group>
               {/* Friendly Puppy Pet waiting inside! */}
               <group position={[-1.05, 0.36, -0.65]}>
                 <mesh>
                   <boxGeometry args={[0.45, 0.32, 0.62]} />
-                  <meshStandardMaterial color="#D97706" />
+                  <meshStandardMaterial color="#D97706" roughness={0.85} />
                 </mesh>
                 <mesh position={[0, 0.24, 0.26]}>
                   <boxGeometry args={[0.36, 0.32, 0.34]} />
-                  <meshStandardMaterial color="#F59E0B" />
+                  <meshStandardMaterial color="#F59E0B" roughness={0.85} />
                 </mesh>
               </group>
               {/* Wall Electric Switchboard with glowing green power LED (inside west wall) */}
               <group position={[-1.94, 1.05, 0]}>
                 <mesh>
                   <boxGeometry args={[0.08, 0.42, 0.34]} />
-                  <meshStandardMaterial color="#E2E8F0" />
+                  <meshStandardMaterial color="#E2E8F0" roughness={0.4} />
                 </mesh>
                 <mesh position={[0.05, 0.08, 0]}>
                   <boxGeometry args={[0.04, 0.1, 0.1]} />
                   <meshStandardMaterial color="#22C55E" emissive="#22C55E" emissiveIntensity={1.2} />
                 </mesh>
               </group>
-              {/* Plumbing Valve & Pipe riser (inside east wall feeding bathtub) */}
-              <group position={[1.92, 0.65, 1.05]}>
+              {/* Cylindrical Blue PVC Plumbing Riser + Brass Valve (inside east wall feeding bathtub) */}
+              <group position={[1.92, 0.72, 1.05]}>
                 <mesh>
-                  <boxGeometry args={[0.12, 1.1, 0.12]} />
+                  <cylinderGeometry args={[0.06, 0.06, 1.35, 10]} />
                   <meshStandardMaterial color="#0284C7" metalness={0.35} roughness={0.3} />
                 </mesh>
                 <mesh position={[-0.1, 0.2, 0]}>
-                  <boxGeometry args={[0.18, 0.12, 0.18]} />
-                  <meshStandardMaterial color="#F59E0B" metalness={0.5} roughness={0.25} />
+                  <cylinderGeometry args={[0.09, 0.09, 0.08, 10]} />
+                  <meshStandardMaterial color="#F59E0B" metalness={0.65} roughness={0.25} />
                 </mesh>
               </group>
-              {/* Automatic Cutaway Roof + Overhead Water Tank (hides when player walks inside!) */}
-              <group ref={houseRoofRef} position={[0, 2.55, 0]}>
-                <mesh>
-                  <boxGeometry args={[4.9, 0.65, 4.5]} />
-                  <meshStandardMaterial color={cementHouse.roofColor} roughness={0.6} />
+              {/* Automatic Cutaway Pitched Gabled Roof + Overhead Sintex-style Water Tank */}
+              <group ref={houseRoofRef} position={[0, 2.48, 0]}>
+                <mesh position={[-1.25, 0.42, 0]} rotation={[0, 0, 0.34]}>
+                  <boxGeometry args={[2.85, 0.18, 4.6]} />
+                  <meshStandardMaterial color={cementHouse.roofColor} roughness={0.55} />
                 </mesh>
-                {/* Rooftop Water Tank for plumbing & bath */}
-                <mesh position={[1.4, 0.72, 1.2]}>
-                  <cylinderGeometry args={[0.48, 0.48, 0.85, 12]} />
-                  <meshStandardMaterial color="#0F172A" roughness={0.4} />
+                <mesh position={[1.25, 0.42, 0]} rotation={[0, 0, -0.34]}>
+                  <boxGeometry args={[2.85, 0.18, 4.6]} />
+                  <meshStandardMaterial color={cementHouse.roofColor} roughness={0.55} />
+                </mesh>
+                <mesh position={[0, 0.9, 0]}>
+                  <boxGeometry args={[0.28, 0.24, 4.65]} />
+                  <meshStandardMaterial map={woodTex} roughness={0.7} />
+                </mesh>
+                {/* Rooftop Black Water Tank */}
+                <mesh position={[1.45, 0.95, 1.2]}>
+                  <cylinderGeometry args={[0.48, 0.48, 0.85, 16]} />
+                  <meshStandardMaterial color="#0F172A" roughness={0.35} metalness={0.2} />
                 </mesh>
               </group>
             </>
           ) : cementHouse.stage >= 6 ? (
-            <group ref={houseRoofRef} position={[0, 2.55, 0]}>
-              <mesh>
-                <boxGeometry args={[4.9, 0.65, 4.5]} />
-                <meshStandardMaterial color={cementHouse.roofColor} roughness={0.6} />
+            <group ref={houseRoofRef} position={[0, 2.48, 0]}>
+              <mesh position={[-1.25, 0.42, 0]} rotation={[0, 0, 0.34]}>
+                <boxGeometry args={[2.85, 0.18, 4.6]} />
+                <meshStandardMaterial color={cementHouse.roofColor} roughness={0.55} />
+              </mesh>
+              <mesh position={[1.25, 0.42, 0]} rotation={[0, 0, -0.34]}>
+                <boxGeometry args={[2.85, 0.18, 4.6]} />
+                <meshStandardMaterial color={cementHouse.roofColor} roughness={0.55} />
               </mesh>
             </group>
           ) : null}
